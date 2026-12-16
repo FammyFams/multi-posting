@@ -69,6 +69,10 @@ export function createProgress(onError: () => void) {
   let last = -Infinity;
   function notify() {
     last = Date.now();
+    broadcast();
+  }
+  // Status changes bypass the progress throttle and must not delay the next progress tick.
+  function broadcast() {
     for (const listener of listeners) {
       try {
         listener(Object.fromEntries(values));
@@ -78,6 +82,8 @@ export function createProgress(onError: () => void) {
     }
   }
   return {
+    /** Status changed (engine saved a destination): listeners refetch history. */
+    changed: broadcast,
     subscribe(listener: Listener) {
       listeners.add(listener);
       return () => {

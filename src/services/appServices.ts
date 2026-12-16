@@ -135,6 +135,8 @@ async function build(): Promise<AppServices> {
     policy,
     logger,
   });
+  // Progress ticks only cover byte uploads; status transitions must reach the UI as well.
+  engine.subscribe(() => progress.changed());
   const runner: EngineRunner = new EngineRunner(
     {
       async runOnce() {
