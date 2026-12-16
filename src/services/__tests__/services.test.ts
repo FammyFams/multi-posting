@@ -247,3 +247,17 @@ test('runner clamps waits, stops when empty and restarts on demand', async () =>
     jest.useRealTimers();
   }
 });
+
+test('stale identities are re-verified after 30 days; a revoked grant blocks the account', async () => {
+  const { repo, accounts } = await setup();
+  const [account] = await repo.listAccounts();
+  if (!account) throw new Error('fixture account missing');
+  const day = 24 * 60 * 60 * 1000;
+
+  await accounts.refreshStaleIdentities(Date.now() + 29 * day);
+  expect((await repo.getAccount(account.id))?.authStatus).toBe('ok');
+
+  // The fixture vault throws CredentialError, as it does when a grant was revoked or lost.
+  await accounts.refreshStaleIdentities(Date.now() + 31 * day);
+  expect((await repo.getAccount(account.id))?.authStatus).toBe('needs_reauth');
+});

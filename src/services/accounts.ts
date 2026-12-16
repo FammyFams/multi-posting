@@ -19,8 +19,11 @@ interface Dependencies {
   listLinkedInstagramAccounts: typeof listLinkedInstagramAccounts;
 }
 
+const IDENTITY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
 export function createAccountsService(deps: Dependencies): AccountsService & {
   getAccessToken(id: string): Promise<string>;
+  refreshStaleIdentities(now?: number): Promise<void>;
 } {
   const { repo, uuid, vault, live } = deps;
   async function lookup(id: string) {
@@ -157,6 +160,36 @@ export function createAccountsService(deps: Dependencies): AccountsService & {
       await vault.remove(id);
       await repo.deleteAccount(id);
     },
+    /**
+     * YouTube API policy: cached API data (channel title, avatar) must be refreshed or deleted within 30 days.
+     * Re-verifies stale live accounts; a changed identity or revoked grant blocks the account instead of
+     * silently rebinding it. If refresh is impossible for other reasons the cached avatar is dropped.
+     */
+    async refreshStaleIdentities(now = Date.now()) {
+      for (const account of await repo.listAccounts()) {
+        if (account.mode !== 'live' || account.authStatus !== 'ok') continue;
+        if (account.lastVerifiedAt !== null && now - account.lastVerifiedAt < IDENTITY_MAX_AGE_MS) continue;
+        try {
+          const token = await vault.getAccessToken(account.id, account.platform, account.remoteId);
+          const credential =
+            account.platform === 'instagram'
+              ? encodeInstagramCredential({ token, igUserId: account.remoteId })
+              : token;
+          const identity = await live[account.platform].verifyIdentity(credential);
+          if (identity.remoteId !== account.remoteId) {
+            await repo.setAuthStatus(account.id, 'needs_reauth');
+            continue;
+          }
+          await repo.upsertAccount({ ...account, ...identity, lastVerifiedAt: now });
+        } catch (error) {
+          if (error instanceof CredentialError || isAuthError(error)) {
+            await repo.setAuthStatus(account.id, 'needs_reauth');
+          } else if (account.avatarUrl !== null) {
+            await repo.upsertAccount({ ...account, avatarUrl: null });
+          }
+        }
+      }
+    },
     async addDemoAccounts() {
       if (!__DEV__) throw new Error('Demo accounts require a development build.');
       const results: ConnectedAccount[] = [];
@@ -182,4 +215,8 @@ export function createAccountsService(deps: Dependencies): AccountsService & {
       return results;
     },
   };
+}
+
+function isAuthError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'kind' in error && error.kind === 'auth';
 }

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multi-Posting – Privacy Policy</title>
+    <style>
+      body {
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        max-width: 42rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1e;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #000;
+          color: #f2f2f7;
+        }
+        a {
+          color: #64a8ff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Multi-Posting Privacy Policy</h1>
+    <p>
+      Effective: 2026-12-16. Multi-Posting ("the app") lets you publish a video from your device to Instagram
+      and YouTube accounts that you connect. It is not affiliated with Meta, Instagram, Google or YouTube.
+    </p>
+
+    <h2>What the app accesses</h2>
+    <ul>
+      <li>
+        <strong>Videos you choose</strong> from your Photos library. The app reads only the video you select
+        (or the newest video, if you allow library access) and copies it into the app's private storage so it
+        can be uploaded.
+      </li>
+      <li>
+        <strong>YouTube</strong> (through YouTube API Services): your channel id, title and avatar, and
+        permission to upload videos and read their processing status. Scopes: <code>youtube.upload</code>,
+        <code>youtube.readonly</code>.
+      </li>
+      <li>
+        <strong>Instagram / Facebook</strong> (through the Meta Graph API): the Facebook Pages you grant, the
+        Instagram professional accounts linked to them (id, username, name, picture), and permission to
+        publish Reels.
+      </li>
+    </ul>
+
+    <h2>Where data is stored</h2>
+    <ul>
+      <li>
+        Account names, groups, captions and publishing history are stored
+        <strong>only on your device</strong> in a local database.
+      </li>
+      <li>
+        Sign-in tokens are stored only in the device's secure storage (iOS Keychain). They are never stored in
+        the local database, logs, or on any server operated by the app.
+      </li>
+      <li>
+        Videos are sent directly from your device to YouTube or Instagram. The app has no server that receives
+        your videos.
+      </li>
+      <li>
+        When you connect Instagram, a minimal sign-in helper (a stateless web function) exchanges Meta's
+        one-time login code for an access token and returns it to your device. It does not store or log tokens
+        or personal data.
+      </li>
+    </ul>
+
+    <h2>How data is used and shared</h2>
+    <p>
+      Data is used only to show your connected accounts and to publish the videos you confirm, to the
+      destinations you confirm. It is not sold, used for advertising, or shared with anyone other than the
+      platform you publish to. Uploading to YouTube is subject to the
+      <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>; Google's handling of data is
+      described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Publishing to
+      Instagram is subject to Meta's terms and policies.
+    </p>
+
+    <h2>Retention</h2>
+    <ul>
+      <li>
+        Copied videos are deleted from app storage after every destination has finished, if "Delete local
+        copies after publishing" is on (default), or when you delete them.
+      </li>
+      <li>Cached channel and account details are refreshed or deleted within 30 days.</li>
+      <li>Publishing history stays on your device until you delete it.</li>
+    </ul>
+
+    <h2>Your choices and deletion</h2>
+    <ul>
+      <li>
+        <strong>Disconnect an account</strong> in the app (Accounts). For YouTube, the app revokes its access
+        with Google and deletes the stored token immediately.
+      </li>
+      <li>
+        <strong>Delete all data</strong> in the app (Settings) removes all accounts, tokens, history and
+        copied videos from the device.
+      </li>
+      <li>
+        You can also revoke access at any time: Google at
+        <a href="https://security.google.com/settings/security/permissions"
+          >security.google.com/settings/security/permissions</a
+        >; Facebook/Instagram in Facebook Settings → Business Integrations. See
+        <a href="data-deletion.html">Data deletion instructions</a>.
+      </li>
+      <li>
+        Deleting app data does not delete videos already published on YouTube or Instagram; remove those on
+        the platform.
+      </li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>The app is not directed at children under 13.</p>
+
+    <h2>Changes and contact</h2>
+    <p>
+      If this policy changes in a way that affects how data is used, the app will ask for your agreement
+      again. Contact: {{CONTACT}}
+    </p>
+  </body>
+</html>

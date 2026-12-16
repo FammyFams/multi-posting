@@ -156,6 +156,8 @@ async function build(): Promise<AppServices> {
     },
     runner,
   );
+  // Best effort, in the background: keeps cached channel/account details within the 30-day limit.
+  void accounts.refreshStaleIdentities().catch(() => logger.warn('Identity refresh failed'));
   return {
     accounts,
     settings,

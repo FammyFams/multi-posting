@@ -14,7 +14,7 @@ const schema = z.object({
   autoRetry: z.boolean().default(true),
   maxAttempts: z.number().int().positive().default(DEFAULT_RETRY_POLICY.maxAttempts),
   notifications: z.boolean().default(false),
-  deleteLocalCopiesAfterPublish: z.boolean().default(false),
+  deleteLocalCopiesAfterPublish: z.boolean().default(true),
 });
 
 export function createSettingsService(
