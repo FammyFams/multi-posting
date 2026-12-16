@@ -40,6 +40,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "0592c6a0-93c6-4118-84d4-83d9dc2152fd"
+      }
+    },
+    "owner": "m4zheng"
   }
 }
