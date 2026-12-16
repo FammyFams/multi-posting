@@ -117,7 +117,7 @@ export function createMediaService(db: SqlDatabase, repo: Repositories, uuid: ()
         height,
         sizeBytes: null,
         mimeType: mime(extension(filename)),
-        createdAt: created === null ? null : created * 1000,
+        createdAt: created, // milliseconds on both platforms
         isInCloud,
       };
     },
