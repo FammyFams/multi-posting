@@ -13,7 +13,7 @@ export const YOUTUBE_DISCONNECT_WARNING =
   'Revoking YouTube access may also affect other channels authorized in the same Google grant.';
 
 // Placeholder URL for the app's privacy policy; replace with the published policy URL prior to store submission.
-export const PRIVACY_POLICY_URL = 'https://example.com/multi-posting/privacy';
+export const PRIVACY_POLICY_URL = 'https://fammyfams.github.io/multi-posting/privacy.html';
 
 export const YOUTUBE_TERMS_URL = 'https://www.youtube.com/t/terms';
 export const GOOGLE_PRIVACY_POLICY_URL = 'https://policies.google.com/privacy';
