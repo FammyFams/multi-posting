@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { BottomSheet, Host } from '@expo/ui';
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import type { YouTubePrivacy } from '@/core/types';
 import { AppIcon } from '@/ui/components/AppIcon';
@@ -691,15 +690,16 @@ export function PublishScreen() {
         />
       </ScrollView>
 
-      <Host>
-        <BottomSheet
-          isPresented={confirmOpen}
-          onDismiss={() => {
-            if (!form.isSubmitting) setConfirmOpen(false);
-          }}
-          snapPoints={['half', 'full']}
-          containerColor={colors.systemGroupedBackground}
-        >
+      {/* RN Modal, not @expo/ui BottomSheet: RN buttons inside the native sheet received no touches on Android. */}
+      <Modal
+        visible={confirmOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => {
+          if (!form.isSubmitting) setConfirmOpen(false);
+        }}
+      >
+        <View style={{ flex: 1, backgroundColor: colors.systemGroupedBackground }}>
           <ScrollView
             contentContainerStyle={{
               padding: spacing.base,
@@ -784,8 +784,8 @@ export function PublishScreen() {
               />
             </View>
           </ScrollView>
-        </BottomSheet>
-      </Host>
+        </View>
+      </Modal>
     </View>
   );
 }
