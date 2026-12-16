@@ -111,7 +111,8 @@ export function createMediaService(db: SqlDatabase, repo: Repositories, uuid: ()
       return {
         assetId: asset.id,
         previewUri: isInCloud ? asset.id : await asset.getUri(),
-        durationMs: Math.round((duration ?? 0) * 1000),
+        // Native iOS and Android both return milliseconds (the d.ts comment saying "seconds" is wrong in SDK 58).
+        durationMs: Math.round(duration ?? 0),
         width,
         height,
         sizeBytes: null,
