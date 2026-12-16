@@ -1,3 +1,20 @@
+# Multi-Posting — agent rules
+
+Project knowledge lives in the owner's Obsidian vault, not in this repo:
+`A:\Users\matth\Desktop\obsidian brain\1 - Projects\Multi-Posting.md` (start with "Multi-Posting - Resume Note").
+Do not add documentation Markdown files to this repository.
+
+- The GitHub repo is PUBLIC. Never commit tokens, client secrets, signing files, real account ids, or videos.
+  Run `npm run scan:secrets` before every commit.
+- Run `npm run check` (typecheck + lint + jest) before declaring a task done. Never silence errors or disable lint rules.
+- Contract files: `src/core/types.ts`, `src/core/adapter.ts`. Change them only deliberately.
+- Layers: `src/core` + `src/engine` are pure TS (no react-native/expo imports). Native access lives in `src/services`.
+  Platform adapters in `src/platforms/<platform>`. Routes in `src/app` (Expo Router). UI components in `src/ui`.
+- Accounts are matched by local id + verified remote id only, never by display name.
+  Demo (mock) accounts must never reach a live adapter, and vice versa.
+- Tokens live only in expo-secure-store, never in SQLite, logs, or notes. All logs go through the redacting logger.
+- No live publishing (even private/unlisted) without the owner's explicit approval.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

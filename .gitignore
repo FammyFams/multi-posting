@@ -41,3 +41,15 @@ example
 # generated native folders
 /ios
 /android
+
+# local secrets
+.env
+.env.*
+!.env.example
+
+# never commit media or credentials
+*.mp4
+*.mov
+*.m4v
+*.keystore
+credentials.json
