@@ -1,0 +1,13 @@
+# Cloudflare Worker: Meta OAuth code exchange only. Stores nothing, never sees video.
+# Deploy only after owner approval. Secret: `npx wrangler secret put META_APP_SECRET`.
+name = "multiposting-broker"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+META_APP_ID = "SET_ME_PUBLIC_APP_ID"
+GRAPH_VERSION = "v27.0"
+# Must exactly match a Valid OAuth Redirect URI in the Meta app (Strict Mode).
+REDIRECT_URI = "https://multiposting-broker.SET_ME.workers.dev/meta/callback"
+APP_CALLBACK = "multiposting://meta-callback"

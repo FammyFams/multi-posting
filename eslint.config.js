@@ -7,7 +7,7 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
-    ignores: ['dist/*', '.expo/*', 'ios/*', 'android/*'],
+    ignores: ['dist/*', '.expo/*', 'ios/*', 'android/*', 'broker/*'],
   },
   {
     files: ['**/*.ts', '**/*.tsx'],
