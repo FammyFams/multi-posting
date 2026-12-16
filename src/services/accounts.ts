@@ -5,7 +5,12 @@ import { encodeInstagramCredential } from '../platforms/instagram/instagramAdapt
 import type { AccountsService, InstagramConnectSession } from './appServices.types';
 import { isInstagramConfigured, isYouTubeConfigured } from './config';
 import type { authorizeYouTube, revokeGoogleToken } from './googleAuth';
-import type { authorizeMeta, listLinkedInstagramAccounts, LinkedInstagramAccount } from './metaAuth';
+import type {
+  authorizeMeta,
+  checkPastedMetaToken,
+  listLinkedInstagramAccounts,
+  LinkedInstagramAccount,
+} from './metaAuth';
 import { CredentialError, type StoredCredential, type TokenVault } from './tokenVault';
 
 interface Dependencies {
@@ -17,6 +22,7 @@ interface Dependencies {
   revokeGoogleToken: typeof revokeGoogleToken;
   authorizeMeta: typeof authorizeMeta;
   listLinkedInstagramAccounts: typeof listLinkedInstagramAccounts;
+  checkPastedMetaToken: typeof checkPastedMetaToken;
 }
 
 const IDENTITY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -79,8 +85,10 @@ export function createAccountsService(deps: Dependencies): AccountsService & {
 
   const discover = async () => deps.listLinkedInstagramAccounts(await deps.authorizeMeta());
 
-  async function beginInstagramConnect(): Promise<InstagramConnectSession> {
-    const { accounts, pagesWithoutInstagram } = await discover();
+  async function beginInstagramConnect(
+    found?: Awaited<ReturnType<typeof discover>>,
+  ): Promise<InstagramConnectSession> {
+    const { accounts, pagesWithoutInstagram } = found ?? (await discover());
     const connected = new Set(
       (await repo.listAccounts())
         .filter((a) => a.platform === 'instagram' && a.mode === 'live')
@@ -123,7 +131,11 @@ export function createAccountsService(deps: Dependencies): AccountsService & {
     isInstagramConfigured,
     isYouTubeConfigured,
     connectYouTube: () => youtube(),
-    beginInstagramConnect,
+    beginInstagramConnect: () => beginInstagramConnect(),
+    async beginInstagramConnectWithToken(userToken) {
+      const token = await deps.checkPastedMetaToken(userToken);
+      return beginInstagramConnect(await deps.listLinkedInstagramAccounts(token));
+    },
     async reauthorize(id) {
       const account = await lookup(id);
       if (account.mode !== 'live') throw new Error('Demo accounts cannot sign in.');

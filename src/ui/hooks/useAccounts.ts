@@ -83,6 +83,22 @@ export function useAccounts() {
     }
   }, [services.accounts]);
 
+  const beginInstagramConnectWithToken = useCallback(
+    async (userToken: string): Promise<InstagramConnectSession | null> => {
+      setActionError(null);
+      setConnecting(true);
+      try {
+        return await services.accounts.beginInstagramConnectWithToken(userToken);
+      } catch (err) {
+        setActionError(extractErrorMessage(err, 'Could not use this token.'));
+        return null;
+      } finally {
+        setConnecting(false);
+      }
+    },
+    [services.accounts],
+  );
+
   const completeInstagramConnect = useCallback(
     async (session: InstagramConnectSession, igUserIds: string[]): Promise<ConnectedAccount[]> => {
       setActionError(null);
@@ -161,6 +177,7 @@ export function useAccounts() {
     reload,
     connectYouTube,
     beginInstagramConnect,
+    beginInstagramConnectWithToken,
     completeInstagramConnect,
     reauthorize,
     disconnect,

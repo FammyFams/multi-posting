@@ -67,6 +67,8 @@ export interface AccountsService {
   connectYouTube(): Promise<ConnectedAccount>;
   /** Interactive Facebook Login; returns candidates to choose from. */
   beginInstagramConnect(): Promise<InstagramConnectSession>;
+  /** Personal setup: a pasted long-lived Meta user token instead of Facebook Login. Works without a broker. */
+  beginInstagramConnectWithToken(userToken: string): Promise<InstagramConnectSession>;
   /** Reauthorizes an existing account; fails if the user signs in to a different channel/account. */
   reauthorize(accountId: string): Promise<ConnectedAccount>;
   /** Revokes where supported, deletes the credential and removes the account from groups. */

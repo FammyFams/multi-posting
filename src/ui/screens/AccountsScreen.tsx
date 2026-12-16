@@ -142,7 +142,7 @@ export function AccountsScreen() {
           subtitle={
             isInstagramConfigured
               ? 'Sign in with Facebook and pick linked professional accounts.'
-              : 'Not configured yet'
+              : 'Paste a Meta token (personal setup)'
           }
           leading={<PlatformIcon platform="instagram" />}
           chevron
@@ -186,7 +186,12 @@ export function AccountsScreen() {
               key={account.id}
               account={account}
               busy={busyAccountId === account.id}
-              onReauthorize={() => void reauthorize(account.id)}
+              onReauthorize={() =>
+                isInstagramConfigured
+                  ? void reauthorize(account.id)
+                  : // Personal setup: reconnecting means pasting a fresh token; the account is matched by its IG id.
+                    router.push({ pathname: '/connect-account', params: { platform: 'instagram' } })
+              }
               onDisconnect={() => confirmDisconnect(account)}
             />
           ))

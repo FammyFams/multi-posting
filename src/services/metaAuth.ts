@@ -155,3 +155,52 @@ export async function listLinkedInstagramAccounts(
 export function completePendingAuthSession(): void {
   WebBrowser.maybeCompleteAuthSession();
 }
+
+const debugTokenResponse = z.object({
+  data: z.object({
+    is_valid: z.boolean().optional(),
+    expires_at: z.number().optional(),
+    scopes: z.array(z.string()).optional(),
+  }),
+});
+
+/**
+ * Personal setup without a token broker: the owner pastes a long-lived user token made in Meta's
+ * developer tools (Graph API Explorer → Access Token Debugger → "Extend Access Token").
+ * Page tokens derived from a short-lived user token expire within hours, so those are refused.
+ * The token is never stored; only the per-account Page tokens derived from it are.
+ */
+export async function checkPastedMetaToken(token: string, now: () => number = Date.now): Promise<string> {
+  const trimmed = token.trim();
+  if (!/^[A-Za-z0-9_-]{40,}$/.test(trimmed)) {
+    throw new CredentialError('token_format', 'That does not look like a Meta access token.');
+  }
+  // debug_token only accepts the inspected token as a query parameter. It goes to Meta over HTTPS and is never logged.
+  const res = await fetch(
+    `https://graph.facebook.com/${appConfig.metaGraphVersion}/debug_token?input_token=${encodeURIComponent(trimmed)}`,
+    {
+      headers: { Authorization: `Bearer ${trimmed}` },
+    },
+  );
+  if (res.status === 400 || res.status === 401 || res.status === 403) {
+    throw new CredentialError('token_invalid', 'Meta rejected this token. Generate a new one and try again.');
+  }
+  if (!res.ok) throw new CredentialError('token_check_failed', 'Could not check the token. Try again.');
+  const parsed = debugTokenResponse.safeParse(await res.json());
+  if (!parsed.success)
+    throw new CredentialError('token_check_failed', 'Unexpected response checking the token.');
+  const { is_valid: isValid, expires_at: expiresAt, scopes } = parsed.data.data;
+  if (isValid === false) throw new CredentialError('token_invalid', 'This token is no longer valid.');
+  // expires_at 0 means "never"; anything under 7 days is a short-lived token that was not extended.
+  if (expiresAt !== undefined && expiresAt !== 0 && expiresAt * 1000 - now() < 7 * 24 * 60 * 60 * 1000) {
+    throw new CredentialError(
+      'token_short_lived',
+      'This is a short-lived token. Extend it in the Access Token Debugger first, then paste the new one.',
+    );
+  }
+  const missing = scopes ? META_SCOPES.filter((s) => !scopes.includes(s)) : [];
+  if (missing.length > 0) {
+    throw new CredentialError('scopes_missing', `The token is missing permissions: ${missing.join(', ')}.`);
+  }
+  return trimmed;
+}

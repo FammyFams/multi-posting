@@ -15,7 +15,7 @@ import type { AppServices } from './appServices.types';
 import { authorizeYouTube, refreshGoogleToken, revokeGoogleToken } from './googleAuth';
 import { createGroupsService } from './groups';
 import { createMediaService, deleteVideoCopy, videosDirectory } from './media';
-import { authorizeMeta, listLinkedInstagramAccounts } from './metaAuth';
+import { authorizeMeta, checkPastedMetaToken, listLinkedInstagramAccounts } from './metaAuth';
 import {
   cleanupVideo,
   createProgress,
@@ -61,6 +61,7 @@ async function build(): Promise<AppServices> {
     revokeGoogleToken,
     authorizeMeta,
     listLinkedInstagramAccounts,
+    checkPastedMetaToken,
   });
   const progress = createProgress(() => logger.warn('Upload listener failed'));
   const policy = { ...DEFAULT_RETRY_POLICY };

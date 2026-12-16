@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { InstagramConnectSession } from '@/services/appServices.types';
 import { AccountAvatar } from '@/ui/components/AccountAvatar';
@@ -23,8 +23,10 @@ export function ConnectAccountScreen() {
     clearActionError,
     connectYouTube,
     beginInstagramConnect,
+    beginInstagramConnectWithToken,
     completeInstagramConnect,
   } = useAccounts();
+  const [pastedToken, setPastedToken] = useState('');
 
   const [igSession, setIgSession] = useState<InstagramConnectSession | null>(null);
   const [selectedIgIds, setSelectedIgIds] = useState<string[]>([]);
@@ -57,6 +59,18 @@ export function ConnectAccountScreen() {
   const handleInstagramSignIn = async () => {
     clearActionError();
     const session = await beginInstagramConnect();
+    if (session) {
+      completedRef.current = false;
+      setIgSession(session);
+      setSelectedIgIds(session.candidates.filter((c) => !c.alreadyConnected).map((c) => c.igUserId));
+    }
+  };
+
+  const handleInstagramToken = async () => {
+    clearActionError();
+    const session = await beginInstagramConnectWithToken(pastedToken);
+    // The pasted user token is not kept anywhere once the Page list is loaded.
+    setPastedToken('');
     if (session) {
       completedRef.current = false;
       setIgSession(session);
@@ -248,31 +262,68 @@ export function ConnectAccountScreen() {
           ) : null}
 
           {showInstagram ? (
-            <GroupedSection
-              title="Instagram"
-              footer="Uses Facebook Login for Business to discover Instagram Professional accounts linked to your Facebook Pages."
-            >
-              <View style={{ padding: spacing.base, gap: spacing.md }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <PlatformIcon platform="instagram" size={24} />
-                  <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <ThemedText variant="headline">Connect Instagram account</ThemedText>
-                    <ThemedText variant="footnote">
-                      {isInstagramConfigured
-                        ? 'Sign in with Facebook, then choose which linked Instagram Professional accounts to add.'
-                        : 'Not configured yet. Configure the Meta app ID and token broker URL to enable Instagram sign-in.'}
-                    </ThemedText>
+            <>
+              <GroupedSection
+                title="Instagram"
+                footer="Uses Facebook Login for Business to discover Instagram Professional accounts linked to your Facebook Pages."
+              >
+                <View style={{ padding: spacing.base, gap: spacing.md }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                    <PlatformIcon platform="instagram" size={24} />
+                    <View style={{ flex: 1, gap: spacing.xxs }}>
+                      <ThemedText variant="headline">Connect Instagram account</ThemedText>
+                      <ThemedText variant="footnote">
+                        {isInstagramConfigured
+                          ? 'Sign in with Facebook, then choose which linked Instagram Professional accounts to add.'
+                          : 'Not configured yet. Configure the Meta app ID and token broker URL to enable Instagram sign-in.'}
+                      </ThemedText>
+                    </View>
                   </View>
+                  {isInstagramConfigured ? (
+                    <PrimaryButton
+                      title="Continue with Facebook"
+                      disabled={connecting}
+                      loading={connecting}
+                      onPress={handleInstagramSignIn}
+                      testID="connect-instagram-button"
+                    />
+                  ) : null}
                 </View>
-                <PrimaryButton
-                  title={isInstagramConfigured ? 'Continue with Facebook' : 'Not configured yet'}
-                  disabled={!isInstagramConfigured || connecting}
-                  loading={connecting}
-                  onPress={handleInstagramSignIn}
-                  testID="connect-instagram-button"
-                />
-              </View>
-            </GroupedSection>
+              </GroupedSection>
+              <GroupedSection
+                title="Instagram — personal setup"
+                footer="Paste a long-lived user token from Meta's Graph API Explorer (extend it in the Access Token Debugger first). The token is only used to find your Page-linked Instagram accounts and is not stored."
+              >
+                <View style={{ padding: spacing.base, gap: spacing.md }}>
+                  <TextInput
+                    value={pastedToken}
+                    onChangeText={setPastedToken}
+                    placeholder="Paste Meta access token"
+                    placeholderTextColor={colors.placeholderText}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    textContentType="none"
+                    accessibilityLabel="Meta access token"
+                    style={{
+                      minHeight: touchTarget.minHeight,
+                      paddingHorizontal: spacing.md,
+                      borderRadius: 10,
+                      backgroundColor: colors.tertiarySystemGroupedBackground,
+                      color: colors.label,
+                    }}
+                    testID="instagram-token-input"
+                  />
+                  <PrimaryButton
+                    title="Find my Instagram accounts"
+                    disabled={connecting || pastedToken.trim().length < 40}
+                    loading={connecting}
+                    onPress={handleInstagramToken}
+                    testID="connect-instagram-token-button"
+                  />
+                </View>
+              </GroupedSection>
+            </>
           ) : null}
 
           <PrimaryButton title="Close" variant="secondary" onPress={handleClose} />

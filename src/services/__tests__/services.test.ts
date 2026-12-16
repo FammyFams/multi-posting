@@ -43,6 +43,7 @@ async function setup() {
     }),
     revokeGoogleToken: async () => true,
     authorizeMeta: async () => 'user',
+    checkPastedMetaToken: async (token: string) => token,
     listLinkedInstagramAccounts: async () => ({
       accounts: [
         {
@@ -260,4 +261,14 @@ test('stale identities are re-verified after 30 days; a revoked grant blocks the
   // The fixture vault throws CredentialError, as it does when a grant was revoked or lost.
   await accounts.refreshStaleIdentities(Date.now() + 31 * day);
   expect((await repo.getAccount(account.id))?.authStatus).toBe('needs_reauth');
+});
+
+test('a pasted Meta token is checked first, then connects through the same verified Page flow', async () => {
+  const { repo, accounts } = await setup();
+  const session = await accounts.beginInstagramConnectWithToken('pasted-long-lived-token');
+  expect(session.candidates.map((c) => c.igUserId)).toEqual(['ig']);
+  expect(JSON.stringify(session)).not.toContain('pasted-long-lived-token');
+  const [connected] = await session.connect(['ig']);
+  expect(connected).toMatchObject({ platform: 'instagram', remoteId: 'ig', authStatus: 'ok' });
+  expect((await repo.listAccounts()).filter((a) => a.platform === 'instagram')).toHaveLength(1);
 });

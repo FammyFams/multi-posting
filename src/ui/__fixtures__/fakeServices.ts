@@ -131,6 +131,9 @@ export function createFakeAppServices(options: FakeServicesOptions = {}): {
         accounts = [...accounts, account];
         return account;
       },
+      beginInstagramConnectWithToken() {
+        return this.beginInstagramConnect();
+      },
       async beginInstagramConnect() {
         return {
           candidates: [
