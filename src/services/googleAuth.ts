@@ -28,27 +28,42 @@ export interface GoogleTokens {
  * the Google account; YouTube may then show its channel chooser for Brand Accounts.
  */
 export async function authorizeYouTube(now: () => number = Date.now): Promise<GoogleTokens> {
-  if (!isYouTubeConfigured()) throw new CredentialError('not_configured', 'YouTube sign-in is not configured yet.');
+  if (!isYouTubeConfigured())
+    throw new CredentialError('not_configured', 'YouTube sign-in is not configured yet.');
   const redirectUri = googleRedirectUri();
   const request = new AuthRequest({
     clientId: appConfig.googleIosClientId,
     scopes: YOUTUBE_SCOPES,
     redirectUri,
     usePKCE: true,
-    extraParams: { access_type: 'offline', prompt: 'consent select_account', include_granted_scopes: 'false' },
+    extraParams: {
+      access_type: 'offline',
+      prompt: 'consent select_account',
+      include_granted_scopes: 'false',
+    },
   });
   const result = await request.promptAsync(discovery);
   if (result.type !== 'success') {
-    throw new CredentialError('auth_cancelled', result.type === 'error' ? 'Google sign-in failed.' : 'Sign-in cancelled.');
+    throw new CredentialError(
+      'auth_cancelled',
+      result.type === 'error' ? 'Google sign-in failed.' : 'Sign-in cancelled.',
+    );
   }
   const code = result.params.code;
-  if (!code || !request.codeVerifier) throw new CredentialError('auth_failed', 'Google sign-in returned no code.');
+  if (!code || !request.codeVerifier)
+    throw new CredentialError('auth_failed', 'Google sign-in returned no code.');
 
   const tokens = await exchangeCodeAsync(
-    { clientId: appConfig.googleIosClientId, code, redirectUri, extraParams: { code_verifier: request.codeVerifier } },
+    {
+      clientId: appConfig.googleIosClientId,
+      code,
+      redirectUri,
+      extraParams: { code_verifier: request.codeVerifier },
+    },
     discovery,
   );
-  if (!tokens.refreshToken) throw new CredentialError('no_refresh_token', 'Google did not grant offline access.');
+  if (!tokens.refreshToken)
+    throw new CredentialError('no_refresh_token', 'Google did not grant offline access.');
   const grantedScopes = (tokens.scope ?? '').split(' ').filter(Boolean);
   const missing = YOUTUBE_SCOPES.filter((s) => !grantedScopes.includes(s));
   if (missing.length > 0) {
@@ -62,8 +77,12 @@ export async function authorizeYouTube(now: () => number = Date.now): Promise<Go
   };
 }
 
-export async function refreshGoogleToken(credential: StoredCredential, now: () => number = Date.now): Promise<RefreshedToken> {
-  if (!credential.refreshToken) throw new CredentialError('token_expired', 'Sign-in expired. Reauthorize this account.');
+export async function refreshGoogleToken(
+  credential: StoredCredential,
+  now: () => number = Date.now,
+): Promise<RefreshedToken> {
+  if (!credential.refreshToken)
+    throw new CredentialError('token_expired', 'Sign-in expired. Reauthorize this account.');
   try {
     const tokens = await refreshAsync(
       { clientId: appConfig.googleIosClientId, refreshToken: credential.refreshToken },
@@ -76,7 +95,10 @@ export async function refreshGoogleToken(credential: StoredCredential, now: () =
     };
   } catch {
     // invalid_grant: revoked, expired (Testing mode: 7 days) or password change.
-    throw new CredentialError('refresh_failed', 'YouTube access was revoked or expired. Reauthorize this channel.');
+    throw new CredentialError(
+      'refresh_failed',
+      'YouTube access was revoked or expired. Reauthorize this channel.',
+    );
   }
 }
 

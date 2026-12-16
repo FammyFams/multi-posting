@@ -77,11 +77,17 @@ export class TokenVault {
     try {
       json = JSON.parse(raw);
     } catch {
-      throw new CredentialError('credential_corrupt', 'Stored credential is unreadable. Reconnect this account.');
+      throw new CredentialError(
+        'credential_corrupt',
+        'Stored credential is unreadable. Reconnect this account.',
+      );
     }
     const parsed = credentialSchema.safeParse(json);
     if (!parsed.success) {
-      throw new CredentialError('credential_corrupt', 'Stored credential is unreadable. Reconnect this account.');
+      throw new CredentialError(
+        'credential_corrupt',
+        'Stored credential is unreadable. Reconnect this account.',
+      );
     }
     return parsed.data;
   }
@@ -105,11 +111,19 @@ export class TokenVault {
     return task;
   }
 
-  private async resolveToken(accountId: string, platform: Platform, expectedRemoteId: string): Promise<string> {
+  private async resolveToken(
+    accountId: string,
+    platform: Platform,
+    expectedRemoteId: string,
+  ): Promise<string> {
     const credential = await this.load(accountId);
-    if (!credential) throw new CredentialError('credential_missing', 'This account needs to be connected again.');
+    if (!credential)
+      throw new CredentialError('credential_missing', 'This account needs to be connected again.');
     if (credential.platform !== platform || credential.remoteId !== expectedRemoteId) {
-      throw new CredentialError('credential_identity_mismatch', 'Stored sign-in does not match this account.');
+      throw new CredentialError(
+        'credential_identity_mismatch',
+        'Stored sign-in does not match this account.',
+      );
     }
     const fresh = credential.expiresAt === undefined || credential.expiresAt - REFRESH_MARGIN_MS > this.now();
     if (fresh) return credential.accessToken;

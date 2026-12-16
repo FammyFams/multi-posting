@@ -6,7 +6,12 @@ import { appConfig, isInstagramConfigured } from './config';
 import { CredentialError } from './tokenVault';
 
 /** Facebook Login for Business permissions for publishing to Page-linked IG professional accounts. */
-export const META_SCOPES = ['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'];
+export const META_SCOPES = [
+  'instagram_basic',
+  'instagram_content_publish',
+  'pages_show_list',
+  'pages_read_engagement',
+];
 
 const APP_CALLBACK = `${appConfig.appScheme}://meta-callback`;
 
@@ -23,14 +28,18 @@ async function sha256Base64Url(input: string): Promise<string> {
   return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-const exchangeResponse = z.object({ access_token: z.string().min(1), expires_in: z.number().nullable().optional() });
+const exchangeResponse = z.object({
+  access_token: z.string().min(1),
+  expires_in: z.number().nullable().optional(),
+});
 
 /**
  * Runs Facebook Login for Business in the system auth session and returns a long-lived *user* token.
  * The caller uses it once to list Page-linked IG accounts, stores only per-account Page tokens, then drops it.
  */
 export async function authorizeMeta(): Promise<string> {
-  if (!isInstagramConfigured()) throw new CredentialError('not_configured', 'Instagram sign-in is not configured yet.');
+  if (!isInstagramConfigured())
+    throw new CredentialError('not_configured', 'Instagram sign-in is not configured yet.');
 
   const verifier = base64Url(Crypto.getRandomBytes(32));
   const nonce = base64Url(Crypto.getRandomBytes(24));
@@ -51,11 +60,15 @@ export async function authorizeMeta(): Promise<string> {
   if (result.type !== 'success') throw new CredentialError('auth_cancelled', 'Sign-in cancelled.');
 
   const params = new URL(result.url).searchParams;
-  if (params.get('state') !== state) throw new CredentialError('state_mismatch', 'Sign-in response did not match. Try again.');
+  if (params.get('state') !== state)
+    throw new CredentialError('state_mismatch', 'Sign-in response did not match. Try again.');
   const code = params.get('code');
   if (!code) {
     const reason = params.get('error_reason') ?? params.get('error') ?? 'unknown';
-    throw new CredentialError('auth_failed', reason === 'user_denied' ? 'Permission was declined.' : 'Facebook sign-in failed.');
+    throw new CredentialError(
+      'auth_failed',
+      reason === 'user_denied' ? 'Permission was declined.' : 'Facebook sign-in failed.',
+    );
   }
 
   const res = await fetch(`${appConfig.metaBrokerUrl}/meta/exchange`, {
@@ -114,7 +127,8 @@ export async function listLinkedInstagramAccounts(
   );
   if (!res.ok) throw new CredentialError('pages_failed', 'Could not read your Facebook Pages.');
   const parsed = pagesResponse.safeParse(await res.json());
-  if (!parsed.success) throw new CredentialError('pages_failed', 'Unexpected response listing Facebook Pages.');
+  if (!parsed.success)
+    throw new CredentialError('pages_failed', 'Unexpected response listing Facebook Pages.');
 
   const accounts: LinkedInstagramAccount[] = [];
   const pagesWithoutInstagram: PagesWithoutInstagram[] = [];
