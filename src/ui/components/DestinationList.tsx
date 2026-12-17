@@ -5,10 +5,10 @@ import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { GroupedSection } from '@/ui/components/GroupedSection';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
-import { AuthStatusChip, DemoBadge } from '@/ui/components/StatusChip';
+import { DemoBadge } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
-import { colors, palette, spacing, touchTarget } from '@/ui/theme';
-import { formatHandle, formatTimestamp } from '@/ui/utils/format';
+import { colors, spacing, touchTarget } from '@/ui/theme';
+import { formatHandle } from '@/ui/utils/format';
 
 export interface BlockedDestinationItem {
   account: ConnectedAccount;
@@ -40,31 +40,13 @@ export function DestinationList({
     existingByAccountId.set(dest.accountId, dest);
   }
 
-  const activeCount = availableAccounts.filter((a) => !deselectedAccountIds.has(a.id)).length;
-
   if (availableAccounts.length === 0 && blockedAccounts.length === 0) {
-    return (
-      <GroupedSection title="Accounts">
-        <View style={{ padding: spacing.base, gap: spacing.xs }}>
-          <ThemedText variant="subhead" color={colors.label}>
-            No accounts yet
-          </ThemedText>
-          <ThemedText variant="footnote">Pick a group above and its accounts show up here.</ThemedText>
-        </View>
-      </GroupedSection>
-    );
+    return null;
   }
 
   return (
     <View>
-      <GroupedSection
-        title="Accounts"
-        headerRight={
-          <ThemedText variant="subhead" tabularNums>
-            {activeCount} of {availableAccounts.length} selected
-          </ThemedText>
-        }
-      >
+      <GroupedSection>
         {availableAccounts.map((account) => {
           const isSelected = !deselectedAccountIds.has(account.id);
           const handle = formatHandle(account.handle);
@@ -100,36 +82,27 @@ export function DestinationList({
                 platform={account.platform}
               />
               <View style={{ flex: 1, gap: spacing.xxs }}>
-                <View
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}
-                >
-                  <ThemedText variant="body" style={{ fontWeight: '500' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <ThemedText variant="body" numberOfLines={1} style={{ flexShrink: 1 }}>
                     {account.displayName}
                   </ThemedText>
                   {account.mode === 'demo' ? <DemoBadge testID={`demo-badge-${account.id}`} /> : null}
                 </View>
-                <View
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}
-                >
-                  {handle ? <ThemedText variant="footnote">{handle}</ThemedText> : null}
-                  {hasDuplicate && isSelected ? (
-                    <ThemedText
-                      variant="caption1"
-                      color={palette.orange}
-                      testID={`duplicate-warning-${account.id}`}
-                      style={{ fontWeight: '600' }}
-                    >
-                      {`Already posted ${formatTimestamp(existingByAccountId.get(account.id)?.createdAt ?? null)}. Uncheck to skip.`}
-                    </ThemedText>
-                  ) : null}
-                </View>
+                {hasDuplicate && isSelected ? (
+                  <ThemedText
+                    variant="caption1"
+                    color={colors.destructive}
+                    testID={`duplicate-warning-${account.id}`}
+                  >
+                    Already posted here. Uncheck it.
+                  </ThemedText>
+                ) : null}
               </View>
             </Pressable>
           );
         })}
 
-        {blockedAccounts.map(({ account, reason }) => {
-          const handle = formatHandle(account.handle);
+        {blockedAccounts.map(({ account }) => {
           const isBusy = reauthorizingAccountId === account.id;
 
           return (
@@ -152,22 +125,14 @@ export function DestinationList({
                   platform={account.platform}
                 />
               </View>
-              <View style={{ flex: 1, gap: spacing.xs, opacity: 0.6 }}>
-                <View
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}
-                >
-                  <ThemedText variant="body">{account.displayName}</ThemedText>
-                  {account.mode === 'demo' ? <DemoBadge testID={`demo-badge-${account.id}`} /> : null}
-                </View>
-                <View
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}
-                >
-                  {handle ? <ThemedText variant="footnote">{handle}</ThemedText> : null}
-                  <AuthStatusChip status={reason} />
-                </View>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <ThemedText variant="body" numberOfLines={1} style={{ flexShrink: 1, opacity: 0.6 }}>
+                  {account.displayName}
+                </ThemedText>
+                {account.mode === 'demo' ? <DemoBadge testID={`demo-badge-${account.id}`} /> : null}
               </View>
               <PrimaryButton
-                title="Reauthorize"
+                title="Sign In"
                 variant="secondary"
                 size="sm"
                 loading={isBusy}

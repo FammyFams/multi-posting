@@ -9,12 +9,12 @@ import { GroupedSection } from '@/ui/components/GroupedSection';
 import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/ui/components/StateView';
-import { DemoBadge, DestinationStatusChip, TagBadge } from '@/ui/components/StatusChip';
+import { DemoBadge, DestinationStatusChip } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { StaticVideoThumbnail } from '@/ui/components/VideoPreviewCard';
 import { canCancelDestination, canRetryDestination, useHistory } from '@/ui/hooks/useHistory';
 import { colors, palette, spacing } from '@/ui/theme';
-import { formatDuration, formatHandle, formatTimestamp } from '@/ui/utils/format';
+import { formatTimestamp } from '@/ui/utils/format';
 
 function openUrl(url: string) {
   void WebBrowser.openBrowserAsync(url);
@@ -47,30 +47,25 @@ function DestinationHistoryRow({
   onVerify: () => void;
   onRepost: () => void;
 }) {
-  const handle = formatHandle(destination.snapshot.handle);
   const canRetry = canRetryDestination(destination.status);
   const canCancel = canCancelDestination(destination.status);
   const isNeedsVerification = destination.status === 'needs_verification';
   const isPublished = destination.status === 'published';
 
   const confirmRepost = () => {
-    Alert.alert(
-      `Post again to ${destination.snapshot.displayName}?`,
-      'This will create a new repost upload for this video on this account.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Post again', onPress: onRepost },
-      ],
-    );
+    Alert.alert(`Post again to ${destination.snapshot.displayName}?`, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Post again', onPress: onRepost },
+    ]);
   };
 
   const confirmVerify = () => {
     Alert.alert(
       'Mark as published?',
-      `Only confirm if you checked ${destination.platform === 'youtube' ? 'YouTube Studio' : 'Instagram'} and verified that this video is already published on ${destination.snapshot.displayName}.`,
+      `Only if you can see it on ${destination.platform === 'youtube' ? 'YouTube' : 'Instagram'}.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: "Yes, it's published", onPress: onVerify },
+        { text: "It's posted", onPress: onVerify },
       ],
     );
   };
@@ -94,31 +89,15 @@ function DestinationHistoryRow({
           platform={destination.platform}
           size={32}
         />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-            <ThemedText variant="headline">{destination.snapshot.displayName}</ThemedText>
-            {destination.snapshot.mode === 'demo' ? <DemoBadge /> : null}
-            {destination.isRepost ? <TagBadge label="Repost" tone="neutral" /> : null}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-            <DestinationStatusChip status={destination.status} liveProgress={liveProgress} />
-            {handle ? <ThemedText variant="caption1">{handle}</ThemedText> : null}
-          </View>
-          <ThemedText variant="caption1" tabularNums>
-            {destination.completedAt
-              ? `Completed ${formatTimestamp(destination.completedAt)}`
-              : `Updated ${formatTimestamp(destination.updatedAt)}`}
-            {destination.attemptCount > 0 ? ` · Attempts: ${destination.attemptCount}` : ''}
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <ThemedText variant="body" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {destination.snapshot.displayName}
           </ThemedText>
+          {destination.snapshot.mode === 'demo' ? <DemoBadge /> : null}
         </View>
+        <DestinationStatusChip status={destination.status} liveProgress={liveProgress} />
         <AppIcon sf="chevron.right" md="chevron_right" size={14} color={colors.tertiaryLabel} />
       </Pressable>
-
-      {destination.status === 'processing' ? (
-        <ThemedText variant="caption1" color={colors.secondaryLabel}>
-          Video bytes are uploaded. Waiting for the platform to finish processing before it is published.
-        </ThemedText>
-      ) : null}
 
       {destination.progress.remoteNotice ? (
         <ThemedText variant="footnote" color={palette.orange} selectable style={{ fontWeight: '600' }}>
@@ -128,7 +107,7 @@ function DestinationHistoryRow({
 
       {destination.lastError ? (
         <ThemedText variant="footnote" color={colors.destructive} selectable>
-          {destination.lastError.message} ({destination.lastError.code})
+          {destination.lastError.message}
         </ThemedText>
       ) : null}
 
@@ -151,13 +130,13 @@ function DestinationHistoryRow({
         {isNeedsVerification ? (
           <>
             <PrimaryButton
-              title="Open platform"
+              title="Check"
               variant="secondary"
               size="sm"
               onPress={() => openUrl(platformCheckUrl(destination))}
             />
             <PrimaryButton
-              title="I checked, it's published"
+              title="It's Posted"
               variant="primary"
               size="sm"
               loading={busy}
@@ -169,7 +148,7 @@ function DestinationHistoryRow({
 
         {isPublished && destination.progress.permalink ? (
           <PrimaryButton
-            title="Open link"
+            title="Open"
             variant="secondary"
             size="sm"
             onPress={() => {
@@ -182,7 +161,7 @@ function DestinationHistoryRow({
 
         {isPublished || destination.status === 'cancelled' ? (
           <PrimaryButton
-            title="Post again"
+            title="Post Again"
             variant="plain"
             size="sm"
             disabled={busy}
@@ -212,7 +191,7 @@ export function HistoryScreen() {
   } = useHistory();
 
   if (loading) {
-    return <LoadingView label="Loading publish history..." />;
+    return <LoadingView />;
   }
 
   if (error) {
@@ -233,15 +212,13 @@ export function HistoryScreen() {
         >
           <StaticVideoThumbnail uri={video?.localUri ?? null} width={54} height={96} />
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <ThemedText variant="headline" numberOfLines={2}>
-              {job.caption.trim() || 'Untitled publish job'}
-            </ThemedText>
+            {job.caption.trim() ? (
+              <ThemedText variant="headline" numberOfLines={2}>
+                {job.caption.trim()}
+              </ThemedText>
+            ) : null}
             <ThemedText variant="footnote" tabularNums>
               {formatTimestamp(job.createdAt)}
-              {video ? ` · ${formatDuration(video.durationMs)}` : ''}
-            </ThemedText>
-            <ThemedText variant="caption1" tabularNums>
-              {destinations.length} {destinations.length === 1 ? 'destination' : 'destinations'}
             </ThemedText>
           </View>
         </View>
@@ -292,7 +269,6 @@ export function HistoryScreen() {
             sf="clock"
             md="history"
             title="No uploads yet"
-            message="When you publish a video, each destination's upload progress and result will appear here."
             actionTitle="Go to Publish"
             onAction={() => router.navigate('/')}
           />

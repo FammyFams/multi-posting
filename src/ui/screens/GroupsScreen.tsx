@@ -7,7 +7,6 @@ import { GroupedRow, GroupedSection } from '@/ui/components/GroupedSection';
 import { IconTile } from '@/ui/components/IconTile';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/ui/components/StateView';
-import { ThemedText } from '@/ui/components/ThemedText';
 import { useGroups } from '@/ui/hooks/useGroups';
 import { colors, groupColor, radius, spacing } from '@/ui/theme';
 
@@ -50,7 +49,7 @@ export function GroupsScreen() {
   const { loading, error, groups, accounts, reload } = useGroups();
 
   if (loading) {
-    return <LoadingView label="Loading groups..." />;
+    return <LoadingView />;
   }
 
   if (error) {
@@ -75,20 +74,16 @@ export function GroupsScreen() {
             sf="rectangle.stack"
             md="workspaces"
             title="No groups yet"
-            message="Group your YouTube channels and Instagram accounts to publish to multiple destinations with shared defaults."
             actionTitle="Create Group"
             onAction={() => router.push('/group-editor')}
           />
         </GroupedSection>
       ) : (
         <>
-          <GroupedSection
-            title="Your groups"
-            footer="An account can be in several groups. Open a group to change its accounts or default caption."
-          >
+          <GroupedSection>
             {groups.map((group) => {
               const memberCount = group.memberAccountIds.length;
-              const subtitle = `${memberCount} ${memberCount === 1 ? 'account' : 'accounts'} · YouTube ${group.defaults.youtube.privacy}`;
+              const subtitle = `${memberCount} ${memberCount === 1 ? 'account' : 'accounts'}`;
               return (
                 <GroupedRow
                   key={group.id}
@@ -113,16 +108,6 @@ export function GroupsScreen() {
           />
         </>
       )}
-
-      {accounts.length === 0 ? (
-        <ThemedText
-          variant="footnote"
-          color={colors.secondaryLabel}
-          style={{ paddingHorizontal: spacing.base }}
-        >
-          Tip: Connect YouTube or Instagram accounts on the Accounts tab to add members to your groups.
-        </ThemedText>
-      ) : null}
     </ScrollView>
   );
 }

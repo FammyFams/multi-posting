@@ -23,16 +23,6 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-jest.mock('expo-router/stack', () => {
-  function Toolbar() {
-    return null;
-  }
-  Toolbar.Button = function ToolbarButton() {
-    return null;
-  };
-  return { Stack: { Toolbar } };
-});
-
 jest.mock('expo-symbols', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
@@ -182,75 +172,79 @@ const bothGroup: AccountGroup = {
   updatedAt: 1,
 };
 
-describe('PublishScreen enable/disable rules', () => {
+describe('PublishScreen publish flow', () => {
   beforeEach(() => {
     mockNavigate.mockReset();
     mockPush.mockReset();
   });
 
-  it('keeps Publish button disabled until video, destination, YouTube title, Made for Kids, and rights confirmation are all satisfied', async () => {
+  it('shows problems only after Publish is tapped, and asks Made for Kids and rights on the confirm sheet', async () => {
     const { services, publishCalls } = createFakeAppServices({
       latestVideo: sampleVideo,
       accounts: [ytAccount, igAccount],
       groups: [bothGroup],
     });
 
-    const { getByTestId, getByText } = await render(
+    const { getByTestId, getByText, queryByTestId, queryByText } = await render(
       <AppServicesProvider services={services}>
         <PublishScreen />
       </AppServicesProvider>,
     );
 
+    // Nothing to fix is shown until Publish is tapped.
     const publishButton = await waitFor(() => getByTestId('publish-button'));
-    expect(publishButton.props.accessibilityState?.disabled).toBe(true);
-    expect(getByText('Upload to 0 destinations')).toBeTruthy();
+    expect(publishButton.props.accessibilityState?.disabled).toBe(false);
+    expect(queryByTestId('publish-issues')).toBeNull();
 
-    // Select group -> 2 active destinations, YouTube notice appears, still disabled (no title, no Made for Kids, no rights).
+    await fireEvent.press(publishButton);
+    expect(getByText('Pick a group.')).toBeTruthy();
+    expect(queryByTestId('confirm-publish-button')).toBeNull();
+
+    // Select the group; without a caption the YouTube title is empty.
     await fireEvent.press(getByTestId('group-chip-grp-both'));
-    await waitFor(() => {
-      expect(getByText('Upload to 2 destinations')).toBeTruthy();
-    });
-    expect(getByText(YOUTUBE_UPLOAD_NOTICE)).toBeTruthy();
-    expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(getByTestId('publish-button'));
+    expect(queryByText('Pick a group.')).toBeNull();
+    expect(getByText('Add a caption.')).toBeTruthy();
 
-    // Enter caption (populates YouTube title) and confirm rights -> STILL disabled because Made for Kids is required.
+    // Caption fills the title -> the confirm sheet opens.
     await fireEvent.changeText(getByTestId('shared-caption-input'), 'Morning studio update');
-    await fireEvent.press(getByTestId('rights-confirmation-checkbox'));
-    expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(true);
-
-    // Choose "No, Not Made for Kids" -> now enabled.
-    await fireEvent.press(getByTestId('youtube-details-toggle'));
-    await fireEvent.press(getByTestId('made-for-kids-no'));
-    await waitFor(() => {
-      expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(false);
-    });
-
-    // Validation error: YouTube title > 100 chars disables button again.
-    await fireEvent.changeText(getByTestId('youtube-title-input'), 'a'.repeat(101));
-    expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(true);
-
-    // Fix title -> enabled again.
-    await fireEvent.changeText(getByTestId('youtube-title-input'), 'Valid Title');
-    await waitFor(() => {
-      expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(false);
-    });
-
-    // Validation error: Instagram > 30 hashtags disables button again.
-    const tooManyTags = Array.from({ length: 31 }, (_, i) => `#tag${i + 1}`).join(' ');
-    await fireEvent.press(getByTestId('instagram-details-toggle'));
-    await fireEvent.changeText(getByTestId('instagram-caption-input'), tooManyTags);
-    expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(true);
-
-    // Fix Instagram caption -> enabled again.
-    await fireEvent.changeText(getByTestId('instagram-caption-input'), 'Clean IG caption #reels');
-    await waitFor(() => {
-      expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(false);
-    });
-
-    // Tap Publish -> confirmation sheet opens -> Confirm creates job once and navigates to History.
+    expect(queryByTestId('publish-issues')).toBeNull();
     await fireEvent.press(getByTestId('publish-button'));
     const confirmBtn = await waitFor(() => getByTestId('confirm-publish-button'));
-    await fireEvent.press(confirmBtn);
+    expect(getByText(YOUTUBE_UPLOAD_NOTICE)).toBeTruthy();
+    expect(confirmBtn.props.accessibilityState?.disabled).toBe(true);
+
+    // Rights alone is not enough: Made for Kids is required for YouTube.
+    await fireEvent.press(getByTestId('rights-confirmation-checkbox'));
+    expect(getByTestId('confirm-publish-button').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(getByTestId('made-for-kids-no'));
+    await waitFor(() => {
+      expect(getByTestId('confirm-publish-button').props.accessibilityState?.disabled).toBe(false);
+    });
+    await fireEvent.press(getByTestId('confirm-cancel-button'));
+
+    // A too-long YouTube title blocks Publish and shows the reason.
+    await fireEvent.press(getByTestId('options-toggle'));
+    await fireEvent.changeText(getByTestId('youtube-title-input'), 'a'.repeat(101));
+    await fireEvent.press(getByTestId('publish-button'));
+    expect(getByText('YouTube title must be 100 characters or fewer.')).toBeTruthy();
+    expect(queryByTestId('confirm-publish-button')).toBeNull();
+    await fireEvent.changeText(getByTestId('youtube-title-input'), 'Valid Title');
+
+    // Too many Instagram hashtags blocks Publish too.
+    const tooManyTags = Array.from({ length: 31 }, (_, i) => `#tag${i + 1}`).join(' ');
+    await fireEvent.changeText(getByTestId('instagram-caption-input'), tooManyTags);
+    await fireEvent.press(getByTestId('publish-button'));
+    expect(queryByTestId('confirm-publish-button')).toBeNull();
+    expect(getByTestId('publish-issues')).toBeTruthy();
+    await fireEvent.changeText(getByTestId('instagram-caption-input'), 'Clean IG caption #reels');
+    expect(queryByTestId('publish-issues')).toBeNull();
+
+    // Publish -> Upload creates the job once and opens History.
+    await fireEvent.press(getByTestId('publish-button'));
+    const upload = await waitFor(() => getByTestId('confirm-publish-button'));
+    expect(upload.props.accessibilityState?.disabled).toBe(false);
+    await fireEvent.press(upload);
 
     await waitFor(() => {
       expect(publishCalls).toHaveLength(1);
@@ -259,7 +253,7 @@ describe('PublishScreen enable/disable rules', () => {
     expect(publishCalls[0]?.destinations).toHaveLength(2);
   });
 
-  it('keeps Publish button disabled when no video is selected even with destination and rights confirmed', async () => {
+  it('asks for a video before opening the confirm sheet', async () => {
     const igOnlyGroup: AccountGroup = {
       id: 'grp-ig',
       name: 'IG Only',
@@ -270,13 +264,13 @@ describe('PublishScreen enable/disable rules', () => {
       updatedAt: 1,
     };
 
-    const { services } = createFakeAppServices({
+    const { services, publishCalls } = createFakeAppServices({
       latestVideo: null,
       accounts: [igAccount],
       groups: [igOnlyGroup],
     });
 
-    const { getByTestId, queryByTestId } = await render(
+    const { getByTestId, getByText, queryByTestId } = await render(
       <AppServicesProvider services={services}>
         <PublishScreen />
       </AppServicesProvider>,
@@ -284,11 +278,11 @@ describe('PublishScreen enable/disable rules', () => {
 
     const groupChip = await waitFor(() => getByTestId('group-chip-grp-ig'));
     await fireEvent.press(groupChip);
-    await fireEvent.press(getByTestId('rights-confirmation-checkbox'));
+    await fireEvent.press(getByTestId('publish-button'));
 
-    // No YouTube account selected -> YouTube notice is hidden.
+    expect(getByText('Pick a video.')).toBeTruthy();
+    expect(queryByTestId('confirm-publish-button')).toBeNull();
     expect(queryByTestId('youtube-upload-notice')).toBeNull();
-    // Still disabled because no video is chosen.
-    expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(true);
+    expect(publishCalls).toHaveLength(0);
   });
 });

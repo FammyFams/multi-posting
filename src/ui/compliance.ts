@@ -1,9 +1,8 @@
 // Compliance notices and external legal/account-management URLs.
 
-export const CONSENT_VERSION = '2026-12-16-v1';
+export const CONSENT_VERSION = '2026-12-16-v2';
 
-export const RIGHTS_CONFIRMATION_TEXT =
-  'I own or have the rights to publish this video and its audio on every selected account. Sounds licensed inside TikTok may not be cleared for Instagram or YouTube.';
+export const RIGHTS_CONFIRMATION_TEXT = 'I have the rights to post this video and its audio.';
 
 // Wording sourced from YouTube API Services Terms §9.1; must be re-checked against current YouTube terms before release.
 export const YOUTUBE_UPLOAD_NOTICE =

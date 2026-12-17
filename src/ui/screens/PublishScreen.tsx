@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Stack } from 'expo-router/stack';
 import * as WebBrowser from 'expo-web-browser';
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import type { YouTubePrivacy } from '@/core/types';
+import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { DestinationList } from '@/ui/components/DestinationList';
 import { GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSection';
-import { PlatformIcon } from '@/ui/components/PlatformIcon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
 import { DemoBadge, TagBadge } from '@/ui/components/StatusChip';
@@ -24,80 +23,152 @@ import { usePublishForm } from '@/ui/hooks/usePublishForm';
 import {
   YOUTUBE_CATEGORIES,
   colors,
-  getYouTubeCategoryLabel,
   groupColor,
   hairline,
   palette,
   radius,
-  softFill,
   spacing,
   touchTarget,
   typography,
 } from '@/ui/theme';
-import { countCharacters, formatHandle } from '@/ui/utils/format';
 
 const PRIVACY_VALUES: readonly YouTubePrivacy[] = ['private', 'unlisted', 'public'];
 const PRIVACY_LABELS = ['Private', 'Unlisted', 'Public'];
 
 const CATEGORY_OPTIONS = YOUTUBE_CATEGORIES.map((c) => ({ label: c.label, value: c.id }));
 
+// Asked on the confirm sheet, so it never blocks the Publish tap.
+const ASKED_ON_CONFIRM = new Set(['yt_made_for_kids_required']);
+// Errors that are fixed inside Options, so Options opens when one shows up.
+const FIXED_IN_OPTIONS = /^(yt_title_length|yt_title_chars|yt_description|ig_)/;
+
+const inputStyle = [
+  typography.body,
+  {
+    minHeight: touchTarget.minHeight,
+    backgroundColor: colors.tertiarySystemFill,
+    borderRadius: radius.sm,
+    borderCurve: 'continuous' as const,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    color: colors.label,
+  },
+];
+
 function openExternalUrl(url: string) {
   void WebBrowser.openBrowserAsync(url);
 }
 
+function ChoiceButton({
+  label,
+  selected,
+  onPress,
+  testID,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: touchTarget.minHeight,
+        borderRadius: radius.full,
+        backgroundColor: selected ? colors.accent : colors.tertiarySystemFill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <ThemedText
+        variant="subhead"
+        color={selected ? colors.onTint : colors.label}
+        style={{ fontWeight: '600' }}
+      >
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <ThemedText variant="subhead" color={colors.label}>
+        {label}
+      </ThemedText>
+      {children}
+      {error ? (
+        <ThemedText variant="caption1" color={colors.destructive}>
+          {error}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
 export function PublishScreen() {
   const form = usePublishForm();
-  // Collapsed by default: the summary row shows the current choices and flags anything required.
-  const [youtubeExpanded, setYoutubeExpanded] = useState(false);
-  const [instagramExpanded, setInstagramExpanded] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [showIssues, setShowIssues] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   if (form.loading) {
-    return <LoadingView label="Loading publish workspace..." />;
+    return <LoadingView />;
   }
 
   if (form.loadError) {
     return <ErrorView message={form.loadError} onRetry={form.reload} />;
   }
 
+  const { readiness } = form;
   const privacyIndex = Math.max(0, PRIVACY_VALUES.indexOf(form.youtubePrivacy));
-  const captionCharCount = countCharacters(form.caption);
+  const activeCount = form.availableAccounts.filter((a) => !form.deselectedAccountIds.has(a.id)).length;
   const confirmPayload = confirmOpen ? form.buildDestinationPayload() : [];
+
+  const blockingErrors = readiness.errors.filter((e) => !ASKED_ON_CONFIRM.has(e.code));
+  const issues = [
+    ...(form.video ? [] : ['Pick a video.']),
+    ...(activeCount === 0 ? ['Pick a group.'] : []),
+    ...blockingErrors.map((e) => (e.code === 'yt_title_required' ? 'Add a caption.' : e.message)),
+  ];
+
+  const handlePublish = () => {
+    if (issues.length > 0) {
+      setShowIssues(true);
+      if (blockingErrors.some((e) => FIXED_IN_OPTIONS.test(e.code))) setOptionsOpen(true);
+      return;
+    }
+    setConfirmOpen(true);
+  };
 
   const handleConfirmUpload = async () => {
     const job = await form.submitPublish();
     if (job) {
       setConfirmOpen(false);
+      setShowIssues(false);
       router.navigate('/history');
     }
   };
 
+  const overLimit = (count: number, max: number, label: string) =>
+    count > max ? `${count} / ${max} ${label}` : undefined;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.systemGroupedBackground }}>
-      {/* iOS only: Android header buttons need an image icon. The inline Publish button stays on both. */}
-      {process.env.EXPO_OS === 'ios' ? (
-        <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Button
-            variant="prominent"
-            tintColor={colors.accent}
-            disabled={!form.readiness.canPublish || form.isSubmitting}
-            accessibilityLabel={form.readiness.buttonLabel}
-            onPress={() => setConfirmOpen(true)}
-          >
-            Publish
-          </Stack.Toolbar.Button>
-        </Stack.Toolbar>
-      ) : null}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: spacing.base,
-          gap: spacing.xl,
-          paddingBottom: spacing.xxl,
-        }}
+        contentContainerStyle={{ padding: spacing.base, gap: spacing.lg, paddingBottom: spacing.xxl }}
       >
-        <GroupedSection contentStyle={{ backgroundColor: softFill.accent }}>
+        <GroupedSection>
           <VideoPreviewCard
             video={form.video}
             loading={form.loading}
@@ -109,98 +180,65 @@ export function PublishScreen() {
           />
         </GroupedSection>
 
-        <GroupedSection
-          title="Post to"
-          footer={
-            form.groups.length > 1
-              ? 'Tap groups to combine them. An account in two groups still gets the video once.'
-              : undefined
-          }
-          headerRight={
-            <Pressable
-              onPress={() => router.push('/group-editor')}
-              accessibilityRole="button"
-              accessibilityLabel="Create group"
-              style={{ minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.xs }}
-            >
-              <ThemedText variant="subhead" color={colors.accent}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          {form.groups.map((group) => {
+            const selected = form.selectedGroupIds.includes(group.id);
+            const tint = groupColor(group.id);
+            return (
+              <Pressable
+                key={group.id}
+                onPress={() => form.toggleGroup(group.id)}
+                testID={`group-chip-${group.id}`}
+                accessibilityRole="checkbox"
+                accessibilityLabel={`${group.name}, ${group.memberAccountIds.length} accounts`}
+                accessibilityState={{ checked: selected }}
+                style={({ pressed }) => ({
+                  minHeight: touchTarget.minHeight,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.full,
+                  backgroundColor: selected ? tint : colors.tertiarySystemFill,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.xs,
+                  opacity: pressed ? 0.75 : 1,
+                })}
+              >
+                {selected ? (
+                  <AppIcon sf="checkmark" md="check" size={14} color={colors.onTint} weight="bold" />
+                ) : null}
+                <ThemedText
+                  variant="subhead"
+                  color={selected ? colors.onTint : colors.label}
+                  style={{ fontWeight: '600' }}
+                >
+                  {group.name}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+          <Pressable
+            onPress={() => router.push('/group-editor')}
+            accessibilityRole="button"
+            accessibilityLabel="New group"
+            style={({ pressed }) => ({
+              minHeight: touchTarget.minHeight,
+              paddingHorizontal: spacing.md,
+              borderRadius: radius.full,
+              backgroundColor: colors.tertiarySystemFill,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.xs,
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <AppIcon sf="plus" md="add" size={14} color={colors.accent} weight="bold" />
+            {form.groups.length === 0 ? (
+              <ThemedText variant="subhead" color={colors.accent} style={{ fontWeight: '600' }}>
                 New Group
               </ThemedText>
-            </Pressable>
-          }
-        >
-          {form.groups.length === 0 ? (
-            <View style={{ padding: spacing.base, gap: spacing.sm }}>
-              <ThemedText variant="subhead">No groups created yet</ThemedText>
-              <ThemedText variant="footnote">
-                Create a group of accounts to pick where this video publishes.
-              </ThemedText>
-              <PrimaryButton
-                title="Create Group"
-                variant="secondary"
-                size="sm"
-                onPress={() => router.push('/group-editor')}
-              />
-            </View>
-          ) : (
-            <View
-              style={{
-                padding: spacing.base,
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: spacing.sm,
-              }}
-            >
-              {form.groups.map((group) => {
-                const selected = form.selectedGroupIds.includes(group.id);
-                const tint = groupColor(group.id);
-                return (
-                  <Pressable
-                    key={group.id}
-                    onPress={() => form.toggleGroup(group.id)}
-                    testID={`group-chip-${group.id}`}
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={`${group.name}, ${group.memberAccountIds.length} accounts`}
-                    accessibilityState={{ checked: selected }}
-                    style={({ pressed }) => ({
-                      minHeight: touchTarget.minHeight,
-                      paddingHorizontal: spacing.md,
-                      paddingVertical: spacing.sm,
-                      borderRadius: radius.full,
-                      backgroundColor: selected ? tint : colors.tertiarySystemFill,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: spacing.xs,
-                      opacity: pressed ? 0.75 : 1,
-                    })}
-                  >
-                    {selected ? (
-                      <AppIcon sf="checkmark" md="check" size={14} color={colors.onTint} weight="bold" />
-                    ) : (
-                      <View
-                        style={{ width: 10, height: 10, borderRadius: radius.full, backgroundColor: tint }}
-                      />
-                    )}
-                    <ThemedText
-                      variant="subhead"
-                      color={selected ? colors.onTint : colors.label}
-                      style={{ fontWeight: selected ? '600' : '400' }}
-                    >
-                      {group.name}
-                    </ThemedText>
-                    <ThemedText
-                      variant="caption1"
-                      color={selected ? colors.onTint : colors.secondaryLabel}
-                      tabularNums
-                    >
-                      ({group.memberAccountIds.length})
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </GroupedSection>
+            ) : null}
+          </Pressable>
+        </View>
 
         <DestinationList
           availableAccounts={form.availableAccounts}
@@ -212,164 +250,75 @@ export function PublishScreen() {
           reauthorizingAccountId={form.reauthorizingAccountId}
         />
 
-        <GroupedSection
-          title="Caption"
-          headerRight={
-            <ThemedText variant="caption1" tabularNums>
-              {captionCharCount} chars
-            </ThemedText>
-          }
-          footer="Fills the YouTube title and Instagram caption unless you change them below."
-        >
+        <GroupedSection>
           <View style={{ padding: spacing.md }}>
             <TextInput
               value={form.caption}
               onChangeText={form.setCaption}
-              placeholder="What's this one about?"
+              placeholder="Caption"
               placeholderTextColor={colors.placeholderText}
               multiline
               textAlignVertical="top"
-              accessibilityLabel="Shared caption"
+              accessibilityLabel="Caption"
               testID="shared-caption-input"
-              style={[
-                typography.body,
-                {
-                  minHeight: 88,
-                  color: colors.label,
-                  padding: spacing.xs,
-                },
-              ]}
+              style={[typography.body, { minHeight: 88, color: colors.label, padding: spacing.xs }]}
             />
           </View>
         </GroupedSection>
 
-        {form.readiness.hasYouTube ? (
+        {readiness.hasYouTube || readiness.hasInstagram ? (
           <GroupedSection>
             <Pressable
-              onPress={() => setYoutubeExpanded((prev) => !prev)}
+              onPress={() => setOptionsOpen((prev) => !prev)}
               accessibilityRole="button"
-              accessibilityLabel="YouTube settings"
-              testID="youtube-details-toggle"
-              accessibilityState={{ expanded: youtubeExpanded }}
+              accessibilityLabel="Options"
+              testID="options-toggle"
+              accessibilityState={{ expanded: optionsOpen }}
               style={{
                 minHeight: touchTarget.minHeight,
                 paddingHorizontal: spacing.base,
-                paddingVertical: spacing.md,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: spacing.md,
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 }}>
-                <PlatformIcon platform="youtube" />
-                <View style={{ flex: 1 }}>
-                  <ThemedText variant="headline">YouTube</ThemedText>
-                  <ThemedText
-                    variant="footnote"
-                    color={form.youtubeMadeForKids === null ? colors.destructive : colors.secondaryLabel}
-                  >
-                    {PRIVACY_LABELS[privacyIndex]} ·{' '}
-                    {form.youtubeMadeForKids === null
-                      ? 'Made for Kids required'
-                      : form.youtubeMadeForKids
-                        ? 'Made for Kids'
-                        : 'Not Made for Kids'}
-                  </ThemedText>
-                </View>
-              </View>
+              <ThemedText variant="body">Options</ThemedText>
               <AppIcon
-                sf={youtubeExpanded ? 'chevron.up' : 'chevron.down'}
-                md={youtubeExpanded ? 'expand_less' : 'expand_more'}
+                sf={optionsOpen ? 'chevron.up' : 'chevron.down'}
+                md={optionsOpen ? 'expand_less' : 'expand_more'}
                 size={16}
                 color={colors.secondaryLabel}
               />
             </Pressable>
 
-            {youtubeExpanded ? (
+            {optionsOpen && readiness.hasYouTube ? (
               <View style={{ padding: spacing.base, gap: spacing.base }}>
-                <View style={{ gap: spacing.xs }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <ThemedText variant="subhead" color={colors.label}>
-                      Title
-                    </ThemedText>
-                    <ThemedText
-                      variant="caption1"
-                      color={
-                        form.readiness.youtubeTitleCount > 100 ? colors.destructive : colors.secondaryLabel
-                      }
-                      tabularNums
-                    >
-                      {form.readiness.youtubeTitleCount} / 100
-                    </ThemedText>
-                  </View>
+                <ThemedText variant="headline">YouTube</ThemedText>
+                <Field label="Title" error={overLimit(readiness.youtubeTitleCount, 100, 'characters')}>
                   <TextInput
                     value={form.youtubeTitle}
                     onChangeText={form.setYoutubeTitle}
-                    placeholder="Video title (required)"
                     placeholderTextColor={colors.placeholderText}
                     accessibilityLabel="YouTube title"
                     testID="youtube-title-input"
-                    style={[
-                      typography.body,
-                      {
-                        minHeight: touchTarget.minHeight,
-                        backgroundColor: colors.tertiarySystemFill,
-                        borderRadius: radius.sm,
-                        borderCurve: 'continuous',
-                        paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.sm,
-                        color: colors.label,
-                      },
-                    ]}
+                    style={inputStyle}
                   />
-                </View>
-
-                <View style={{ gap: spacing.xs }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <ThemedText variant="subhead" color={colors.label}>
-                      Description
-                    </ThemedText>
-                    <ThemedText
-                      variant="caption1"
-                      color={
-                        form.readiness.youtubeDescriptionBytes > 5000
-                          ? colors.destructive
-                          : colors.secondaryLabel
-                      }
-                      tabularNums
-                    >
-                      {form.readiness.youtubeDescriptionBytes} / 5000 bytes
-                    </ThemedText>
-                  </View>
+                </Field>
+                <Field
+                  label="Description"
+                  error={overLimit(readiness.youtubeDescriptionBytes, 5000, 'bytes')}
+                >
                   <TextInput
                     value={form.youtubeDescription}
                     onChangeText={form.setYoutubeDescription}
-                    placeholder="Video description"
-                    placeholderTextColor={colors.placeholderText}
                     multiline
                     textAlignVertical="top"
                     accessibilityLabel="YouTube description"
                     testID="youtube-description-input"
-                    style={[
-                      typography.body,
-                      {
-                        minHeight: 84,
-                        backgroundColor: colors.tertiarySystemFill,
-                        borderRadius: radius.sm,
-                        borderCurve: 'continuous',
-                        paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.sm,
-                        color: colors.label,
-                      },
-                    ]}
+                    style={[inputStyle, { minHeight: 84 }]}
                   />
-                </View>
-
-                <View style={{ gap: spacing.xs }}>
-                  <ThemedText variant="subhead" color={colors.label}>
-                    Visibility
-                  </ThemedText>
+                </Field>
+                <Field label="Visibility">
                   <SegmentedControl
                     values={PRIVACY_LABELS}
                     selectedIndex={privacyIndex}
@@ -380,79 +329,7 @@ export function PublishScreen() {
                     accessibilityLabel="YouTube visibility"
                     testID="youtube-visibility-control"
                   />
-                </View>
-
-                <View style={{ gap: spacing.xs }}>
-                  <View
-                    style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
-                  >
-                    <ThemedText variant="subhead" color={colors.label}>
-                      Audience: Made for Kids
-                    </ThemedText>
-                    <ThemedText
-                      variant="caption1"
-                      color={form.youtubeMadeForKids === null ? colors.destructive : colors.secondaryLabel}
-                    >
-                      {form.youtubeMadeForKids === null ? 'Required' : 'Selected'}
-                    </ThemedText>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                    <Pressable
-                      onPress={() => form.setYoutubeMadeForKids(true)}
-                      testID="made-for-kids-yes"
-                      accessibilityRole="radio"
-                      accessibilityLabel="Yes, Made for Kids"
-                      accessibilityState={{ selected: form.youtubeMadeForKids === true }}
-                      style={({ pressed }) => ({
-                        flex: 1,
-                        minHeight: touchTarget.minHeight,
-                        paddingHorizontal: spacing.md,
-                        borderRadius: radius.full,
-                        backgroundColor:
-                          form.youtubeMadeForKids === true ? colors.accent : colors.tertiarySystemFill,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: pressed ? 0.75 : 1,
-                      })}
-                    >
-                      <ThemedText
-                        variant="subhead"
-                        color={form.youtubeMadeForKids === true ? colors.onTint : colors.label}
-                        style={{ fontWeight: '600' }}
-                      >
-                        Yes, Made for Kids
-                      </ThemedText>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => form.setYoutubeMadeForKids(false)}
-                      testID="made-for-kids-no"
-                      accessibilityRole="radio"
-                      accessibilityLabel="No, Not Made for Kids"
-                      accessibilityState={{ selected: form.youtubeMadeForKids === false }}
-                      style={({ pressed }) => ({
-                        flex: 1,
-                        minHeight: touchTarget.minHeight,
-                        paddingHorizontal: spacing.md,
-                        borderRadius: radius.full,
-                        backgroundColor:
-                          form.youtubeMadeForKids === false ? colors.accent : colors.tertiarySystemFill,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: pressed ? 0.75 : 1,
-                      })}
-                    >
-                      <ThemedText
-                        variant="subhead"
-                        color={form.youtubeMadeForKids === false ? colors.onTint : colors.label}
-                        style={{ fontWeight: '600' }}
-                      >
-                        No, Not Made for Kids
-                      </ThemedText>
-                    </Pressable>
-                  </View>
-                </View>
-
+                </Field>
                 <View
                   style={{
                     marginHorizontal: -spacing.base,
@@ -470,107 +347,34 @@ export function PublishScreen() {
                 </View>
               </View>
             ) : null}
-          </GroupedSection>
-        ) : null}
 
-        {form.readiness.hasInstagram ? (
-          <GroupedSection>
-            <Pressable
-              onPress={() => setInstagramExpanded((prev) => !prev)}
-              accessibilityRole="button"
-              accessibilityLabel="Instagram settings"
-              testID="instagram-details-toggle"
-              accessibilityState={{ expanded: instagramExpanded }}
-              style={{
-                minHeight: touchTarget.minHeight,
-                paddingHorizontal: spacing.base,
-                paddingVertical: spacing.md,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: spacing.md,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 }}>
-                <PlatformIcon platform="instagram" />
-                <View style={{ flex: 1 }}>
-                  <ThemedText variant="headline">Instagram Reels</ThemedText>
-                  <ThemedText variant="footnote">
-                    {form.instagramShareToFeed ? 'Also share to Feed' : 'Reels tab only'}
-                  </ThemedText>
-                </View>
-              </View>
-              <AppIcon
-                sf={instagramExpanded ? 'chevron.up' : 'chevron.down'}
-                md={instagramExpanded ? 'expand_less' : 'expand_more'}
-                size={16}
-                color={colors.secondaryLabel}
-              />
-            </Pressable>
-
-            {instagramExpanded ? (
-              <View style={{ padding: spacing.base, gap: spacing.base }}>
-                <View style={{ gap: spacing.xs }}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: spacing.xs,
-                    }}
-                  >
-                    <ThemedText variant="subhead" color={colors.label}>
-                      Caption preview
-                    </ThemedText>
-                    <View style={{ flexDirection: 'row', gap: spacing.md }}>
-                      <ThemedText
-                        variant="caption1"
-                        color={
-                          form.readiness.instagramCaptionCount > 2200
-                            ? colors.destructive
-                            : colors.secondaryLabel
-                        }
-                        tabularNums
-                      >
-                        {form.readiness.instagramCaptionCount} / 2200 chars
-                      </ThemedText>
-                      <ThemedText
-                        variant="caption1"
-                        color={
-                          form.readiness.instagramHashtagCount > 30
-                            ? colors.destructive
-                            : colors.secondaryLabel
-                        }
-                        tabularNums
-                      >
-                        {form.readiness.instagramHashtagCount} / 30 hashtags
-                      </ThemedText>
-                    </View>
-                  </View>
+            {optionsOpen && readiness.hasInstagram ? (
+              <View
+                style={{
+                  padding: spacing.base,
+                  gap: spacing.base,
+                  borderTopWidth: readiness.hasYouTube ? hairline : 0,
+                  borderTopColor: colors.separator,
+                }}
+              >
+                <ThemedText variant="headline">Instagram</ThemedText>
+                <Field
+                  label="Caption"
+                  error={
+                    overLimit(readiness.instagramCaptionCount, 2200, 'characters') ??
+                    overLimit(readiness.instagramHashtagCount, 30, 'hashtags')
+                  }
+                >
                   <TextInput
                     value={form.instagramCaption}
                     onChangeText={form.setInstagramCaption}
-                    placeholder="Instagram Reels caption"
-                    placeholderTextColor={colors.placeholderText}
                     multiline
                     textAlignVertical="top"
-                    accessibilityLabel="Instagram caption preview"
+                    accessibilityLabel="Instagram caption"
                     testID="instagram-caption-input"
-                    style={[
-                      typography.body,
-                      {
-                        minHeight: 84,
-                        backgroundColor: colors.tertiarySystemFill,
-                        borderRadius: radius.sm,
-                        borderCurve: 'continuous',
-                        paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.sm,
-                        color: colors.label,
-                      },
-                    ]}
+                    style={[inputStyle, { minHeight: 84 }]}
                   />
-                </View>
-
+                </Field>
                 <View
                   style={{
                     marginHorizontal: -spacing.base,
@@ -580,7 +384,6 @@ export function PublishScreen() {
                 >
                   <SwitchRow
                     title="Share to Feed"
-                    subtitle="Show this Reel on your profile grid and main feed."
                     value={form.instagramShareToFeed}
                     onValueChange={form.setInstagramShareToFeed}
                     testID="instagram-share-to-feed-switch"
@@ -591,128 +394,31 @@ export function PublishScreen() {
           </GroupedSection>
         ) : null}
 
-        {form.readiness.errors.length > 0 || form.readiness.warnings.length > 0 ? (
-          <GroupedSection title="Before you publish">
-            {form.readiness.errors.map((issue) => (
-              <View
-                key={`err-${issue.code}`}
-                style={{
-                  padding: spacing.md,
-                  paddingHorizontal: spacing.base,
-                  flexDirection: 'row',
-                  alignItems: 'flex-start',
-                  gap: spacing.sm,
-                }}
-              >
-                <AppIcon
-                  sf="circle.dashed"
-                  md="radio_button_unchecked"
-                  size={18}
-                  color={palette.orange}
-                  style={{ marginTop: 1 }}
-                />
-                <ThemedText variant="subhead" color={colors.label} style={{ flex: 1 }}>
-                  {issue.message}
-                </ThemedText>
-              </View>
-            ))}
-            {form.readiness.warnings.map((issue) => (
-              <View
-                key={`warn-${issue.code}`}
-                style={{
-                  padding: spacing.md,
-                  paddingHorizontal: spacing.base,
-                  flexDirection: 'row',
-                  alignItems: 'flex-start',
-                  gap: spacing.sm,
-                }}
-              >
-                <AppIcon
-                  sf="info.circle.fill"
-                  md="info"
-                  size={18}
-                  color={palette.blue}
-                  style={{ marginTop: 1 }}
-                />
-                <ThemedText variant="footnote" color={colors.secondaryLabel} style={{ flex: 1 }}>
-                  {issue.message}
-                </ThemedText>
-              </View>
-            ))}
-          </GroupedSection>
-        ) : null}
-
-        <GroupedSection title="Rights & compliance">
-          <Pressable
-            onPress={() => form.setRightsConfirmed((prev) => !prev)}
-            testID="rights-confirmation-checkbox"
-            accessibilityRole="checkbox"
-            accessibilityLabel={RIGHTS_CONFIRMATION_TEXT}
-            accessibilityState={{ checked: form.rightsConfirmed }}
-            style={({ pressed }) => ({
-              minHeight: touchTarget.minHeight,
-              padding: spacing.base,
-              flexDirection: 'row',
-              alignItems: 'flex-start',
-              gap: spacing.md,
-              backgroundColor: pressed ? colors.tertiarySystemFill : undefined,
-            })}
-          >
-            <AppIcon
-              sf={form.rightsConfirmed ? 'checkmark.square.fill' : 'square'}
-              md={form.rightsConfirmed ? 'check_box' : 'check_box_outline_blank'}
-              size={22}
-              color={form.rightsConfirmed ? colors.accent : colors.tertiaryLabel}
-              style={{ marginTop: 2 }}
-            />
-            <ThemedText variant="footnote" color={colors.label} style={{ flex: 1 }}>
-              {RIGHTS_CONFIRMATION_TEXT}
-            </ThemedText>
-          </Pressable>
-
-          {form.readiness.hasYouTube ? (
-            <View style={{ padding: spacing.base, gap: spacing.sm }} testID="youtube-upload-notice">
-              <ThemedText variant="caption1" color={colors.secondaryLabel}>
-                {YOUTUBE_UPLOAD_NOTICE}
+        {showIssues && issues.length > 0 ? (
+          <View style={{ gap: spacing.xs, paddingHorizontal: spacing.xs }} testID="publish-issues">
+            {issues.map((message) => (
+              <ThemedText key={message} variant="subhead" color={colors.destructive} selectable>
+                {message}
               </ThemedText>
-              <View style={{ flexDirection: 'row', gap: spacing.base, flexWrap: 'wrap' }}>
-                <Pressable
-                  onPress={() => openExternalUrl(YOUTUBE_TERMS_URL)}
-                  accessibilityRole="link"
-                  accessibilityLabel="YouTube Terms of Service"
-                  style={{ minHeight: touchTarget.minHeight, justifyContent: 'center' }}
-                >
-                  <ThemedText variant="footnote" color={colors.link}>
-                    YouTube Terms of Service
-                  </ThemedText>
-                </Pressable>
-                <Pressable
-                  onPress={() => openExternalUrl(GOOGLE_PRIVACY_POLICY_URL)}
-                  accessibilityRole="link"
-                  accessibilityLabel="Google Privacy Policy"
-                  style={{ minHeight: touchTarget.minHeight, justifyContent: 'center' }}
-                >
-                  <ThemedText variant="footnote" color={colors.link}>
-                    Google Privacy Policy
-                  </ThemedText>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-        </GroupedSection>
-
-        {form.submitError ? (
-          <View style={{ paddingHorizontal: spacing.xs }}>
-            <ThemedText variant="footnote" color={colors.destructive} selectable>
-              {form.submitError}
-            </ThemedText>
+            ))}
           </View>
         ) : null}
 
+        {form.submitError ? (
+          <ThemedText
+            variant="subhead"
+            color={colors.destructive}
+            selectable
+            style={{ paddingHorizontal: spacing.xs }}
+          >
+            {form.submitError}
+          </ThemedText>
+        ) : null}
+
         <PrimaryButton
-          title={form.readiness.buttonLabel}
-          onPress={() => setConfirmOpen(true)}
-          disabled={!form.readiness.canPublish}
+          title="Publish"
+          onPress={handlePublish}
+          disabled={form.isSubmitting}
           loading={form.isSubmitting}
           size="lg"
           testID="publish-button"
@@ -730,83 +436,106 @@ export function PublishScreen() {
       >
         <View style={{ flex: 1, backgroundColor: colors.systemGroupedBackground }}>
           <ScrollView
-            contentContainerStyle={{
-              padding: spacing.base,
-              gap: spacing.base,
-              paddingBottom: spacing.xl,
-            }}
+            contentContainerStyle={{ padding: spacing.base, gap: spacing.lg, paddingBottom: spacing.xl }}
           >
-            <View style={{ gap: spacing.xs }}>
-              <ThemedText variant="title3">Confirm upload</ThemedText>
-              <ThemedText variant="footnote">
-                Review every destination account and metadata before starting uploads.
-              </ThemedText>
-            </View>
+            <ThemedText variant="title3">
+              {confirmPayload.length === 1
+                ? 'Post to 1 account'
+                : `Post to ${confirmPayload.length} accounts`}
+            </ThemedText>
 
-            <GroupedSection title={`Destinations (${confirmPayload.length})`}>
-              {confirmPayload.map(({ account, metadata }) => {
-                const handle = formatHandle(account.handle);
-                return (
-                  <View key={account.id} style={{ padding: spacing.base, gap: spacing.xs }}>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <PlatformIcon platform={account.platform} size={18} />
-                      <ThemedText variant="headline">{account.displayName}</ThemedText>
-                      {handle ? <ThemedText variant="footnote">{handle}</ThemedText> : null}
-                      {account.mode === 'demo' ? <DemoBadge /> : null}
-                    </View>
-                    {metadata.platform === 'youtube' ? (
-                      <View style={{ gap: spacing.xxs, paddingLeft: spacing.xs }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                          <TagBadge
-                            label={
-                              PRIVACY_LABELS[PRIVACY_VALUES.indexOf(metadata.privacy)] ?? metadata.privacy
-                            }
-                            tone={
-                              metadata.privacy === 'public'
-                                ? 'success'
-                                : metadata.privacy === 'private'
-                                  ? 'warning'
-                                  : 'accent'
-                            }
-                          />
-                          <ThemedText
-                            variant="footnote"
-                            color={colors.label}
-                            style={{ flex: 1 }}
-                            numberOfLines={1}
-                          >
-                            {metadata.title}
-                          </ThemedText>
-                        </View>
-                        <ThemedText variant="caption1">
-                          Made for Kids: {metadata.madeForKids ? 'Yes' : 'No'} · Category:{' '}
-                          {getYouTubeCategoryLabel(metadata.categoryId)}
-                        </ThemedText>
-                      </View>
-                    ) : (
-                      <View style={{ gap: spacing.xxs, paddingLeft: spacing.xs }}>
-                        <ThemedText variant="footnote" color={colors.label} numberOfLines={2}>
-                          Caption: {metadata.caption || '(empty)'}
-                        </ThemedText>
-                        <ThemedText variant="caption1">
-                          Share to Feed: {metadata.shareToFeed ? 'Yes' : 'No'}
-                        </ThemedText>
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
+            <GroupedSection>
+              {confirmPayload.map(({ account, metadata }) => (
+                <View
+                  key={account.id}
+                  style={{
+                    paddingHorizontal: spacing.base,
+                    paddingVertical: spacing.md,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: spacing.md,
+                  }}
+                >
+                  <AccountAvatar
+                    avatarUrl={account.avatarUrl}
+                    displayName={account.displayName}
+                    platform={account.platform}
+                    size={32}
+                  />
+                  <ThemedText variant="body" style={{ flex: 1 }} numberOfLines={1}>
+                    {account.displayName}
+                  </ThemedText>
+                  {account.mode === 'demo' ? <DemoBadge /> : null}
+                  {metadata.platform === 'youtube' ? (
+                    <TagBadge
+                      label={PRIVACY_LABELS[PRIVACY_VALUES.indexOf(metadata.privacy)] ?? metadata.privacy}
+                      tone={
+                        metadata.privacy === 'public'
+                          ? 'success'
+                          : metadata.privacy === 'private'
+                            ? 'warning'
+                            : 'accent'
+                      }
+                    />
+                  ) : null}
+                </View>
+              ))}
             </GroupedSection>
 
+            {readiness.warnings.map((issue) => (
+              <ThemedText key={issue.code} variant="footnote" color={palette.orange}>
+                {issue.message}
+              </ThemedText>
+            ))}
+
+            {readiness.hasYouTube ? (
+              <View style={{ gap: spacing.sm }}>
+                <ThemedText variant="subhead" color={colors.label}>
+                  Made for kids?
+                </ThemedText>
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <ChoiceButton
+                    label="Yes"
+                    selected={form.youtubeMadeForKids === true}
+                    onPress={() => form.setYoutubeMadeForKids(true)}
+                    testID="made-for-kids-yes"
+                  />
+                  <ChoiceButton
+                    label="No"
+                    selected={form.youtubeMadeForKids === false}
+                    onPress={() => form.setYoutubeMadeForKids(false)}
+                    testID="made-for-kids-no"
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            <Pressable
+              onPress={() => form.setRightsConfirmed((prev) => !prev)}
+              testID="rights-confirmation-checkbox"
+              accessibilityRole="checkbox"
+              accessibilityLabel={RIGHTS_CONFIRMATION_TEXT}
+              accessibilityState={{ checked: form.rightsConfirmed }}
+              style={{
+                minHeight: touchTarget.minHeight,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+              }}
+            >
+              <AppIcon
+                sf={form.rightsConfirmed ? 'checkmark.square.fill' : 'square'}
+                md={form.rightsConfirmed ? 'check_box' : 'check_box_outline_blank'}
+                size={22}
+                color={form.rightsConfirmed ? colors.accent : colors.tertiaryLabel}
+              />
+              <ThemedText variant="subhead" color={colors.label} style={{ flex: 1 }}>
+                {RIGHTS_CONFIRMATION_TEXT}
+              </ThemedText>
+            </Pressable>
+
             {form.submitError ? (
-              <ThemedText variant="footnote" color={colors.destructive} selectable>
+              <ThemedText variant="subhead" color={colors.destructive} selectable>
                 {form.submitError}
               </ThemedText>
             ) : null}
@@ -821,15 +550,43 @@ export function PublishScreen() {
                 testID="confirm-cancel-button"
               />
               <PrimaryButton
-                title={form.readiness.buttonLabel}
+                title="Upload"
                 variant="primary"
-                disabled={!form.readiness.canPublish || form.isSubmitting}
+                disabled={!readiness.canPublish || form.isSubmitting}
                 loading={form.isSubmitting}
                 onPress={handleConfirmUpload}
                 style={{ flex: 1 }}
                 testID="confirm-publish-button"
               />
             </View>
+
+            {readiness.hasYouTube ? (
+              <View style={{ gap: spacing.xs }} testID="youtube-upload-notice">
+                <ThemedText variant="caption1" color={colors.secondaryLabel}>
+                  {YOUTUBE_UPLOAD_NOTICE}
+                </ThemedText>
+                <View style={{ flexDirection: 'row', gap: spacing.base, flexWrap: 'wrap' }}>
+                  <Pressable
+                    onPress={() => openExternalUrl(YOUTUBE_TERMS_URL)}
+                    accessibilityRole="link"
+                    style={{ minHeight: touchTarget.minHeight, justifyContent: 'center' }}
+                  >
+                    <ThemedText variant="caption1" color={colors.link}>
+                      YouTube Terms
+                    </ThemedText>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => openExternalUrl(GOOGLE_PRIVACY_POLICY_URL)}
+                    accessibilityRole="link"
+                    style={{ minHeight: touchTarget.minHeight, justifyContent: 'center' }}
+                  >
+                    <ThemedText variant="caption1" color={colors.link}>
+                      Google Privacy Policy
+                    </ThemedText>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </ScrollView>
         </View>
       </Modal>

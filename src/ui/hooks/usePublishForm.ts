@@ -208,7 +208,7 @@ export function evaluatePublishReadiness(input: PublishReadinessInput): PublishR
     errors.push({
       severity: 'error',
       code: 'duplicate_destination',
-      message: 'Uncheck the accounts that already have this video (or repost from History).',
+      message: 'Some accounts already have this video. Uncheck them.',
     });
   }
 
@@ -627,7 +627,7 @@ export function usePublishForm() {
       const duplicates = await services.publishing.findExisting(localVideo.id, accountIds);
       if (duplicates.length > 0) {
         setExistingDestinations(duplicates);
-        setSubmitError('Uncheck the accounts that already have this video (or repost from History).');
+        setSubmitError('Some accounts already have this video. Uncheck them.');
         return null;
       }
 

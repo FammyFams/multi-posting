@@ -21,9 +21,6 @@ export function LoadingView({ label = 'Loading...' }: { label?: string }) {
       accessibilityLabel={label}
     >
       <ActivityIndicator size="large" color={colors.accent as string} />
-      <ThemedText variant="subhead" color={colors.secondaryLabel}>
-        {label}
-      </ThemedText>
     </View>
   );
 }
@@ -68,7 +65,7 @@ export interface EmptyViewProps {
   sf: SFSymbol;
   md: AndroidSymbol;
   title: string;
-  message: string;
+  message?: string;
   actionTitle?: string;
   onAction?: () => void;
 }
@@ -88,9 +85,11 @@ export function EmptyView({ sf, md, title, message, actionTitle, onAction }: Emp
       <ThemedText variant="headline" style={{ textAlign: 'center' }}>
         {title}
       </ThemedText>
-      <ThemedText variant="subhead" color={colors.secondaryLabel} style={{ textAlign: 'center' }}>
-        {message}
-      </ThemedText>
+      {message ? (
+        <ThemedText variant="subhead" color={colors.secondaryLabel} style={{ textAlign: 'center' }}>
+          {message}
+        </ThemedText>
+      ) : null}
       {actionTitle && onAction ? (
         <PrimaryButton title={actionTitle} onPress={onAction} variant="primary" />
       ) : null}

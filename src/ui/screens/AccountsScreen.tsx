@@ -7,12 +7,11 @@ import { GroupedRow, GroupedSection } from '@/ui/components/GroupedSection';
 import { PlatformIcon } from '@/ui/components/PlatformIcon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
-import { AuthStatusChip, DemoBadge } from '@/ui/components/StatusChip';
+import { DemoBadge } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { YOUTUBE_DISCONNECT_WARNING } from '@/ui/compliance';
 import { useAccounts } from '@/ui/hooks/useAccounts';
 import { colors, spacing } from '@/ui/theme';
-import { formatHandle } from '@/ui/utils/format';
 
 function AccountRow({
   account,
@@ -25,48 +24,43 @@ function AccountRow({
   onReauthorize: () => void;
   onDisconnect: () => void;
 }) {
-  const handle = formatHandle(account.handle);
+  const needsSignIn = account.authStatus !== 'ok';
 
   return (
-    <View style={{ padding: spacing.base, gap: spacing.md }} testID={`account-row-${account.id}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <AccountAvatar
-          avatarUrl={account.avatarUrl}
-          displayName={account.displayName}
-          platform={account.platform}
-          size={40}
-        />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-            <ThemedText variant="headline">{account.displayName}</ThemedText>
-            {account.mode === 'demo' ? <DemoBadge testID={`account-demo-${account.id}`} /> : null}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-            {handle ? <ThemedText variant="footnote">{handle}</ThemedText> : null}
-            <AuthStatusChip status={account.authStatus} />
-          </View>
-        </View>
+    <View
+      style={{
+        paddingHorizontal: spacing.base,
+        paddingVertical: spacing.md,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+      }}
+      testID={`account-row-${account.id}`}
+    >
+      <AccountAvatar
+        avatarUrl={account.avatarUrl}
+        displayName={account.displayName}
+        platform={account.platform}
+        size={36}
+      />
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <ThemedText variant="body" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {account.displayName}
+        </ThemedText>
+        {account.mode === 'demo' ? <DemoBadge testID={`account-demo-${account.id}`} /> : null}
       </View>
-
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      {needsSignIn ? (
         <PrimaryButton
-          title="Reauthorize"
+          title="Sign In"
           variant="secondary"
           size="sm"
           loading={busy}
           disabled={busy}
           onPress={onReauthorize}
-          style={{ flex: 1 }}
         />
-        <PrimaryButton
-          title="Disconnect"
-          variant="plain"
-          size="sm"
-          disabled={busy}
-          onPress={onDisconnect}
-          style={{ flex: 1 }}
-        />
-      </View>
+      ) : (
+        <PrimaryButton title="Remove" variant="plain" size="sm" disabled={busy} onPress={onDisconnect} />
+      )}
     </View>
   );
 }
@@ -89,7 +83,7 @@ export function AccountsScreen() {
   } = useAccounts();
 
   if (loading) {
-    return <LoadingView label="Loading accounts..." />;
+    return <LoadingView />;
   }
 
   if (error) {
@@ -97,14 +91,12 @@ export function AccountsScreen() {
   }
 
   const confirmDisconnect = (account: ConnectedAccount) => {
-    const baseMessage = `Remove "${account.displayName}" and delete its saved credentials from this device? Past publish history will be kept as a snapshot.`;
-    const message =
-      account.platform === 'youtube' ? `${baseMessage}\n\n${YOUTUBE_DISCONNECT_WARNING}` : baseMessage;
+    const message = account.platform === 'youtube' ? YOUTUBE_DISCONNECT_WARNING : undefined;
 
-    Alert.alert(`Disconnect ${account.displayName}?`, message, [
+    Alert.alert(`Remove ${account.displayName}?`, message, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Disconnect',
+        text: 'Remove',
         style: 'destructive',
         onPress: () => {
           void disconnect(account.id);
@@ -133,22 +125,17 @@ export function AccountsScreen() {
         </GroupedSection>
       ) : null}
 
-      <GroupedSection title="Connect">
+      <GroupedSection>
         <GroupedRow
-          title="Connect YouTube channel"
-          subtitle={isYouTubeConfigured ? 'Sign in with Google and choose a channel.' : 'Not configured yet'}
+          title="Add YouTube"
+          subtitle={isYouTubeConfigured ? undefined : 'Not set up'}
           leading={<PlatformIcon platform="youtube" />}
           chevron
           onPress={() => router.push({ pathname: '/connect-account', params: { platform: 'youtube' } })}
           testID="connect-youtube-row"
         />
         <GroupedRow
-          title="Connect Instagram account"
-          subtitle={
-            isInstagramConfigured
-              ? 'Sign in with Facebook and pick linked professional accounts.'
-              : 'Paste a Meta token (personal setup)'
-          }
+          title="Add Instagram"
           leading={<PlatformIcon platform="instagram" />}
           chevron
           onPress={() => router.push({ pathname: '/connect-account', params: { platform: 'instagram' } })}
@@ -156,16 +143,9 @@ export function AccountsScreen() {
         />
       </GroupedSection>
 
-      <GroupedSection
-        title={`YouTube (${youtubeAccounts.length})`}
-        footer="Each YouTube channel is verified by channel ID before every upload."
-      >
-        {youtubeAccounts.length === 0 ? (
-          <View style={{ padding: spacing.base }}>
-            <ThemedText variant="footnote">No YouTube channels connected.</ThemedText>
-          </View>
-        ) : (
-          youtubeAccounts.map((account) => (
+      {youtubeAccounts.length > 0 ? (
+        <GroupedSection title="YouTube">
+          {youtubeAccounts.map((account) => (
             <AccountRow
               key={account.id}
               account={account}
@@ -173,20 +153,13 @@ export function AccountsScreen() {
               onReauthorize={() => void reauthorize(account.id)}
               onDisconnect={() => confirmDisconnect(account)}
             />
-          ))
-        )}
-      </GroupedSection>
+          ))}
+        </GroupedSection>
+      ) : null}
 
-      <GroupedSection
-        title={`Instagram (${instagramAccounts.length})`}
-        footer="Requires an Instagram Professional (Business or Creator) account linked to a Facebook Page."
-      >
-        {instagramAccounts.length === 0 ? (
-          <View style={{ padding: spacing.base }}>
-            <ThemedText variant="footnote">No Instagram accounts connected.</ThemedText>
-          </View>
-        ) : (
-          instagramAccounts.map((account) => (
+      {instagramAccounts.length > 0 ? (
+        <GroupedSection title="Instagram">
+          {instagramAccounts.map((account) => (
             <AccountRow
               key={account.id}
               account={account}
@@ -199,15 +172,12 @@ export function AccountsScreen() {
               }
               onDisconnect={() => confirmDisconnect(account)}
             />
-          ))
-        )}
-      </GroupedSection>
+          ))}
+        </GroupedSection>
+      ) : null}
 
       {__DEV__ ? (
-        <GroupedSection
-          title="Developer tools"
-          footer="Demo accounts are clearly labelled DEMO and only run against local mock adapters."
-        >
+        <GroupedSection>
           <View style={{ padding: spacing.base }}>
             <PrimaryButton
               title="Add demo accounts"
