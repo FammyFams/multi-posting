@@ -332,7 +332,6 @@ export function usePublishForm() {
 
           const primary = loadedGroups.find((g) => g.id === initialGroupIds[0]);
           if (primary) {
-            setYoutubePrivacy(primary.defaults.youtube.privacy);
             setYoutubeCategoryId(primary.defaults.youtube.categoryId);
             setInstagramShareToFeed(primary.defaults.instagram.shareToFeed);
           }
@@ -508,7 +507,6 @@ export function usePublishForm() {
         if (!exists && prev.length === 0) {
           const newlyPrimary = groups.find((g) => g.id === groupId);
           if (newlyPrimary) {
-            setYoutubePrivacy(newlyPrimary.defaults.youtube.privacy);
             setYoutubeCategoryId(newlyPrimary.defaults.youtube.categoryId);
             setInstagramShareToFeed(newlyPrimary.defaults.instagram.shareToFeed);
           }

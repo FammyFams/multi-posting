@@ -331,4 +331,37 @@ describe('PublishScreen publish flow', () => {
     expect(queryByTestId('caption-hashtags')).toBeNull();
     expect(getByTestId('youtube-title-input').props.value).toBe('');
   });
+
+  it('posts YouTube as Public even when an old group was saved with Private', async () => {
+    const defaults = createDefaultGroupDefaults();
+    const oldGroup: AccountGroup = {
+      ...bothGroup,
+      id: 'grp-old',
+      defaults: { ...defaults, youtube: { ...defaults.youtube, privacy: 'private' } },
+    };
+    const { services, publishCalls } = createFakeAppServices({
+      latestVideo: sampleVideo,
+      accounts: [ytAccount],
+      groups: [oldGroup],
+    });
+
+    const { getByTestId, getByText } = await render(
+      <AppServicesProvider services={services}>
+        <PublishScreen />
+      </AppServicesProvider>,
+    );
+
+    await fireEvent.press(await waitFor(() => getByTestId('group-chip-grp-old')));
+    await fireEvent.changeText(getByTestId('shared-caption-input'), 'Hello');
+    await fireEvent.press(getByTestId('publish-button'));
+    await waitFor(() => getByTestId('confirm-publish-button'));
+    expect(getByText('Public')).toBeTruthy();
+
+    await fireEvent.press(getByTestId('made-for-kids-no'));
+    await fireEvent.press(getByTestId('rights-confirmation-checkbox'));
+    await fireEvent.press(getByTestId('confirm-publish-button'));
+    await waitFor(() => expect(publishCalls).toHaveLength(1));
+    const metadata = publishCalls[0]?.destinations[0]?.metadata;
+    expect(metadata?.platform === 'youtube' ? metadata.privacy : null).toBe('public');
+  });
 });

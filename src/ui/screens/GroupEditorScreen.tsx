@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SegmentedControl } from '@expo/ui/community/segmented-control';
-import type { AccountGroup, ConnectedAccount, GroupDefaults, YouTubePrivacy } from '@/core/types';
+import type { AccountGroup, ConnectedAccount, GroupDefaults } from '@/core/types';
 import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSection';
@@ -14,8 +13,6 @@ import { useGroups } from '@/ui/hooks/useGroups';
 import { YOUTUBE_CATEGORIES, colors, radius, spacing, touchTarget, typography } from '@/ui/theme';
 import { extractErrorMessage, formatHandle, parseHashtagsInput, parseTagsInput } from '@/ui/utils/format';
 
-const PRIVACY_VALUES: readonly YouTubePrivacy[] = ['private', 'unlisted', 'public'];
-const PRIVACY_LABELS = ['Private', 'Unlisted', 'Public'];
 const CATEGORY_OPTIONS = YOUTUBE_CATEGORIES.map((c) => ({ label: c.label, value: c.id }));
 
 interface GroupEditorFormProps {
@@ -48,7 +45,6 @@ function GroupEditorForm({
   const [ytDescriptionTemplate, setYtDescriptionTemplate] = useState(
     () => initialDefaults.youtube.descriptionTemplate,
   );
-  const [ytPrivacy, setYtPrivacy] = useState<YouTubePrivacy>(() => initialDefaults.youtube.privacy);
   const [ytMadeForKids, setYtMadeForKids] = useState(() => initialDefaults.youtube.madeForKids);
   const [ytCategoryId, setYtCategoryId] = useState(() => initialDefaults.youtube.categoryId);
   const [ytTagsText, setYtTagsText] = useState(() => initialDefaults.youtube.tags.join(', '));
@@ -78,7 +74,8 @@ function GroupEditorForm({
       youtube: {
         titleTemplate: ytTitleTemplate,
         descriptionTemplate: ytDescriptionTemplate,
-        privacy: ytPrivacy,
+        // Visibility is chosen per post (Publish > Options, default Public); groups no longer set it.
+        privacy: 'public',
         madeForKids: ytMadeForKids,
         categoryId: ytCategoryId,
         tags: parseTagsInput(ytTagsText),
@@ -118,8 +115,6 @@ function GroupEditorForm({
       },
     ]);
   };
-
-  const privacyIndex = Math.max(0, PRIVACY_VALUES.indexOf(ytPrivacy));
 
   return (
     <ScrollView
@@ -279,21 +274,6 @@ function GroupEditorForm({
                   color: colors.label,
                 },
               ]}
-            />
-          </View>
-
-          <View style={{ gap: spacing.xs }}>
-            <ThemedText variant="subhead" color={colors.label}>
-              Default visibility
-            </ThemedText>
-            <SegmentedControl
-              values={PRIVACY_LABELS}
-              selectedIndex={privacyIndex}
-              onChange={(event) => {
-                const next = PRIVACY_VALUES[event.nativeEvent.selectedSegmentIndex];
-                if (next) setYtPrivacy(next);
-              }}
-              accessibilityLabel="Default YouTube visibility"
             />
           </View>
 
