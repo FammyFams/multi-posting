@@ -2,12 +2,11 @@ import React from 'react';
 import { View, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
 import type { AuthStatus, DestinationStatus } from '@/core/types';
 import { ThemedText } from '@/ui/components/ThemedText';
-import { colors, radius, spacing } from '@/ui/theme';
+import { colors, palette, radius, softFill, spacing } from '@/ui/theme';
 
 interface TagTone {
   backgroundColor: ColorValue;
   textColor: ColorValue;
-  borderColor?: ColorValue;
 }
 
 export interface TagBadgeProps {
@@ -18,35 +17,16 @@ export interface TagBadgeProps {
 }
 
 const TONES: Record<NonNullable<TagBadgeProps['tone']>, TagTone> = {
-  neutral: {
-    backgroundColor: colors.tertiarySystemFill,
-    textColor: colors.secondaryLabel,
-  },
-  accent: {
-    backgroundColor: colors.tertiarySystemFill,
-    textColor: colors.accent,
-  },
-  success: {
-    backgroundColor: colors.tertiarySystemFill,
-    textColor: colors.success,
-  },
-  warning: {
-    backgroundColor: colors.tertiarySystemFill,
-    textColor: colors.warning,
-  },
-  destructive: {
-    backgroundColor: colors.tertiarySystemFill,
-    textColor: colors.destructive,
-  },
-  demo: {
-    backgroundColor: colors.secondarySystemFill,
-    textColor: colors.indigo,
-    borderColor: colors.indigo,
-  },
+  neutral: { backgroundColor: softFill.neutral, textColor: colors.secondaryLabel },
+  accent: { backgroundColor: softFill.accent, textColor: colors.accent },
+  success: { backgroundColor: softFill.success, textColor: colors.success },
+  warning: { backgroundColor: softFill.warning, textColor: colors.warning },
+  destructive: { backgroundColor: softFill.destructive, textColor: colors.destructive },
+  demo: { backgroundColor: softFill.warning, textColor: palette.orange },
 };
 
-export function TagBadge({ label, tone = 'neutral', testID, style }: TagBadgeProps) {
-  const palette = TONES[tone];
+export function TagBadge({ label, tone: toneName = 'neutral', testID, style }: TagBadgeProps) {
+  const tone = TONES[toneName];
   return (
     <View
       testID={testID}
@@ -54,17 +34,14 @@ export function TagBadge({ label, tone = 'neutral', testID, style }: TagBadgePro
         {
           paddingHorizontal: spacing.sm,
           paddingVertical: spacing.xxs,
-          borderRadius: radius.sm,
-          borderCurve: 'continuous',
-          backgroundColor: palette.backgroundColor,
-          borderWidth: palette.borderColor ? 1 : 0,
-          borderColor: palette.borderColor,
+          borderRadius: radius.full,
+          backgroundColor: tone.backgroundColor,
           alignSelf: 'flex-start',
         },
         style,
       ]}
     >
-      <ThemedText variant="caption2" color={palette.textColor} tabularNums>
+      <ThemedText variant="caption1" color={tone.textColor} tabularNums style={{ fontWeight: '600' }}>
         {label}
       </ThemedText>
     </View>
@@ -72,7 +49,7 @@ export function TagBadge({ label, tone = 'neutral', testID, style }: TagBadgePro
 }
 
 export function DemoBadge({ testID }: { testID?: string }) {
-  return <TagBadge label="DEMO" tone="demo" testID={testID} />;
+  return <TagBadge label="Demo" tone="demo" testID={testID} />;
 }
 
 export function ICloudBadge({ testID }: { testID?: string }) {
@@ -85,9 +62,9 @@ export function getAuthStatusMeta(status: AuthStatus): {
 } {
   switch (status) {
     case 'ok':
-      return { label: 'OK', tone: 'success' };
+      return { label: 'Connected', tone: 'success' };
     case 'needs_reauth':
-      return { label: 'Needs reauthorization', tone: 'warning' };
+      return { label: 'Sign in again', tone: 'warning' };
     case 'revoked':
       return { label: 'Revoked', tone: 'destructive' };
     case 'unsupported':

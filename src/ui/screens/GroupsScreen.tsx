@@ -1,14 +1,15 @@
 import React from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import type { AccountGroup, ConnectedAccount } from '@/core/types';
+import type { ConnectedAccount } from '@/core/types';
 import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { GroupedRow, GroupedSection } from '@/ui/components/GroupedSection';
+import { IconTile } from '@/ui/components/IconTile';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/ui/components/StateView';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { useGroups } from '@/ui/hooks/useGroups';
-import { colors, radius, spacing } from '@/ui/theme';
+import { colors, groupColor, radius, spacing } from '@/ui/theme';
 
 function GroupAvatarStack({
   memberIds,
@@ -46,7 +47,7 @@ function GroupAvatarStack({
 }
 
 export function GroupsScreen() {
-  const { loading, error, groups, accounts, reload, removeGroup } = useGroups();
+  const { loading, error, groups, accounts, reload } = useGroups();
 
   if (loading) {
     return <LoadingView label="Loading groups..." />;
@@ -57,23 +58,6 @@ export function GroupsScreen() {
   }
 
   const accountsById = new Map(accounts.map((a) => [a.id, a]));
-
-  const confirmDelete = (group: AccountGroup) => {
-    Alert.alert(
-      `Delete "${group.name}"?`,
-      'Connected accounts will stay connected, but this group and its default templates will be removed.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            void removeGroup(group.id);
-          },
-        },
-      ],
-    );
-  };
 
   return (
     <ScrollView
@@ -99,28 +83,20 @@ export function GroupsScreen() {
       ) : (
         <>
           <GroupedSection
-            title={`Account groups (${groups.length})`}
-            footer="Tap a group to edit its name, members, and default templates. An account can belong to multiple groups."
+            title="Your groups"
+            footer="An account can be in several groups. Open a group to change its accounts or default caption."
           >
             {groups.map((group) => {
               const memberCount = group.memberAccountIds.length;
-              const subtitle = `${memberCount} ${memberCount === 1 ? 'account' : 'accounts'} · YouTube ${group.defaults.youtube.privacy} · ${group.defaults.hashtags.length} hashtags`;
+              const subtitle = `${memberCount} ${memberCount === 1 ? 'account' : 'accounts'} · YouTube ${group.defaults.youtube.privacy}`;
               return (
                 <GroupedRow
                   key={group.id}
                   title={group.name}
                   subtitle={subtitle}
-                  leading={
-                    <GroupAvatarStack memberIds={group.memberAccountIds} accountsById={accountsById} />
-                  }
+                  leading={<IconTile sf="person.2.fill" md="group" color={groupColor(group.id)} size={36} />}
                   trailing={
-                    <PrimaryButton
-                      title="Delete"
-                      variant="plain"
-                      size="sm"
-                      onPress={() => confirmDelete(group)}
-                      accessibilityLabel={`Delete group ${group.name}`}
-                    />
+                    <GroupAvatarStack memberIds={group.memberAccountIds} accountsById={accountsById} />
                   }
                   chevron
                   onPress={() => router.push({ pathname: '/group-editor', params: { groupId: group.id } })}

@@ -7,7 +7,7 @@ import { GroupedSection } from '@/ui/components/GroupedSection';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { AuthStatusChip, DemoBadge } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
-import { colors, spacing, touchTarget } from '@/ui/theme';
+import { colors, palette, spacing, touchTarget } from '@/ui/theme';
 import { formatHandle, formatTimestamp } from '@/ui/utils/format';
 
 export interface BlockedDestinationItem {
@@ -44,29 +44,26 @@ export function DestinationList({
 
   if (availableAccounts.length === 0 && blockedAccounts.length === 0) {
     return (
-      <GroupedSection title="Destinations">
+      <GroupedSection title="Accounts">
         <View style={{ padding: spacing.base, gap: spacing.xs }}>
-          <ThemedText variant="subhead">No destinations selected</ThemedText>
-          <ThemedText variant="footnote">
-            Select one or more groups above to resolve destination accounts.
+          <ThemedText variant="subhead" color={colors.label}>
+            No accounts yet
           </ThemedText>
+          <ThemedText variant="footnote">Pick a group above and its accounts show up here.</ThemedText>
         </View>
       </GroupedSection>
     );
   }
 
-  const duplicateWarnings = availableAccounts
-    .filter((account) => !deselectedAccountIds.has(account.id) && existingByAccountId.has(account.id))
-    .map((account) => ({
-      account,
-      existing: existingByAccountId.get(account.id)!,
-    }));
-
   return (
-    <View style={{ gap: spacing.md }}>
+    <View>
       <GroupedSection
-        title={`Destinations (${activeCount} active)`}
-        footer="Accounts shared across multiple selected groups appear once."
+        title="Accounts"
+        headerRight={
+          <ThemedText variant="subhead" tabularNums>
+            {activeCount} of {availableAccounts.length} selected
+          </ThemedText>
+        }
       >
         {availableAccounts.map((account) => {
           const isSelected = !deselectedAccountIds.has(account.id);
@@ -116,8 +113,13 @@ export function DestinationList({
                 >
                   {handle ? <ThemedText variant="footnote">{handle}</ThemedText> : null}
                   {hasDuplicate && isSelected ? (
-                    <ThemedText variant="caption1" color={colors.warning}>
-                      Already received this video
+                    <ThemedText
+                      variant="caption1"
+                      color={palette.orange}
+                      testID={`duplicate-warning-${account.id}`}
+                      style={{ fontWeight: '600' }}
+                    >
+                      {`Already posted ${formatTimestamp(existingByAccountId.get(account.id)?.createdAt ?? null)}. Uncheck to skip.`}
                     </ThemedText>
                   ) : null}
                 </View>
@@ -176,40 +178,6 @@ export function DestinationList({
           );
         })}
       </GroupedSection>
-
-      {duplicateWarnings.length > 0 ? (
-        <GroupedSection title="Already posted warning">
-          {duplicateWarnings.map(({ account, existing }) => (
-            <View
-              key={account.id}
-              testID={`duplicate-warning-${account.id}`}
-              style={{
-                padding: spacing.base,
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: spacing.md,
-              }}
-            >
-              <AppIcon
-                sf="exclamationmark.triangle.fill"
-                md="warning"
-                size={20}
-                color={colors.warning}
-                style={{ marginTop: 2 }}
-              />
-              <View style={{ flex: 1, gap: spacing.xxs }}>
-                <ThemedText variant="subhead" color={colors.label} style={{ fontWeight: '600' }}>
-                  {account.displayName} already received this video
-                </ThemedText>
-                <ThemedText variant="footnote">
-                  Status: {existing.status} ({formatTimestamp(existing.createdAt)}). Deselect this account to
-                  continue, or use History → Post again for an intentional repost.
-                </ThemedText>
-              </View>
-            </View>
-          ))}
-        </GroupedSection>
-      ) : null}
     </View>
   );
 }

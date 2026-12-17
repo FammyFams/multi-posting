@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import type { Platform } from '@/core/types';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { ThemedText } from '@/ui/components/ThemedText';
-import { INSTAGRAM_GRADIENT, colors, radius } from '@/ui/theme';
+import { INSTAGRAM_GRADIENT, colors, groupColor, radius } from '@/ui/theme';
 
 export interface AccountAvatarProps {
   avatarUrl: string | null;
@@ -67,7 +67,8 @@ export function AccountAvatar({ avatarUrl, displayName, size = 36, platform }: A
         <View
           style={{
             ...circle,
-            backgroundColor: colors.accent,
+            // Stable per-account colour (same hash as groups) so accounts are easy to tell apart.
+            backgroundColor: groupColor(displayName),
             experimental_backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.18), rgba(0,0,0,0.12))',
             alignItems: 'center',
             justifyContent: 'center',

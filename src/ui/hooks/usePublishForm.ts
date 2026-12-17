@@ -208,8 +208,7 @@ export function evaluatePublishReadiness(input: PublishReadinessInput): PublishR
     errors.push({
       severity: 'error',
       code: 'duplicate_destination',
-      message:
-        'One or more selected destinations already received this video. Deselect them or use History to post again.',
+      message: 'Uncheck the accounts that already have this video (or repost from History).',
     });
   }
 
@@ -628,9 +627,7 @@ export function usePublishForm() {
       const duplicates = await services.publishing.findExisting(localVideo.id, accountIds);
       if (duplicates.length > 0) {
         setExistingDestinations(duplicates);
-        setSubmitError(
-          'One or more selected destinations already received this video. Deselect them or use History to post again.',
-        );
+        setSubmitError('Uncheck the accounts that already have this video (or repost from History).');
         return null;
       }
 

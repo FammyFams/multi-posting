@@ -25,8 +25,11 @@ import {
   YOUTUBE_CATEGORIES,
   colors,
   getYouTubeCategoryLabel,
+  groupColor,
   hairline,
+  palette,
   radius,
+  softFill,
   spacing,
   touchTarget,
   typography,
@@ -90,11 +93,11 @@ export function PublishScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           padding: spacing.base,
-          gap: spacing.lg,
+          gap: spacing.xl,
           paddingBottom: spacing.xxl,
         }}
       >
-        <GroupedSection>
+        <GroupedSection contentStyle={{ backgroundColor: softFill.accent }}>
           <VideoPreviewCard
             video={form.video}
             loading={form.loading}
@@ -150,6 +153,7 @@ export function PublishScreen() {
             >
               {form.groups.map((group) => {
                 const selected = form.selectedGroupIds.includes(group.id);
+                const tint = groupColor(group.id);
                 return (
                   <Pressable
                     key={group.id}
@@ -163,14 +167,20 @@ export function PublishScreen() {
                       paddingHorizontal: spacing.md,
                       paddingVertical: spacing.sm,
                       borderRadius: radius.full,
-                      backgroundColor: selected ? colors.accent : colors.tertiarySystemFill,
+                      backgroundColor: selected ? tint : colors.tertiarySystemFill,
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: spacing.xs,
                       opacity: pressed ? 0.75 : 1,
                     })}
                   >
-                    {selected ? <AppIcon sf="checkmark" md="check" size={14} color={colors.onTint} /> : null}
+                    {selected ? (
+                      <AppIcon sf="checkmark" md="check" size={14} color={colors.onTint} weight="bold" />
+                    ) : (
+                      <View
+                        style={{ width: 10, height: 10, borderRadius: radius.full, backgroundColor: tint }}
+                      />
+                    )}
                     <ThemedText
                       variant="subhead"
                       color={selected ? colors.onTint : colors.label}
@@ -209,13 +219,13 @@ export function PublishScreen() {
               {captionCharCount} chars
             </ThemedText>
           }
-          footer="Used to fill platform title and caption templates unless customized below."
+          footer="Fills the YouTube title and Instagram caption unless you change them below."
         >
           <View style={{ padding: spacing.md }}>
             <TextInput
               value={form.caption}
               onChangeText={form.setCaption}
-              placeholder="Write a caption for your video..."
+              placeholder="What's this one about?"
               placeholderTextColor={colors.placeholderText}
               multiline
               textAlignVertical="top"
@@ -582,7 +592,7 @@ export function PublishScreen() {
         ) : null}
 
         {form.readiness.errors.length > 0 || form.readiness.warnings.length > 0 ? (
-          <GroupedSection title="Checks">
+          <GroupedSection title="Before you publish">
             {form.readiness.errors.map((issue) => (
               <View
                 key={`err-${issue.code}`}
@@ -595,13 +605,13 @@ export function PublishScreen() {
                 }}
               >
                 <AppIcon
-                  sf="xmark.circle.fill"
-                  md="error"
+                  sf="circle.dashed"
+                  md="radio_button_unchecked"
                   size={18}
-                  color={colors.destructive}
-                  style={{ marginTop: 2 }}
+                  color={palette.orange}
+                  style={{ marginTop: 1 }}
                 />
-                <ThemedText variant="footnote" color={colors.destructive} style={{ flex: 1 }}>
+                <ThemedText variant="subhead" color={colors.label} style={{ flex: 1 }}>
                   {issue.message}
                 </ThemedText>
               </View>
@@ -618,11 +628,11 @@ export function PublishScreen() {
                 }}
               >
                 <AppIcon
-                  sf="exclamationmark.triangle.fill"
-                  md="warning"
+                  sf="info.circle.fill"
+                  md="info"
                   size={18}
-                  color={colors.warning}
-                  style={{ marginTop: 2 }}
+                  color={palette.blue}
+                  style={{ marginTop: 1 }}
                 />
                 <ThemedText variant="footnote" color={colors.secondaryLabel} style={{ flex: 1 }}>
                   {issue.message}

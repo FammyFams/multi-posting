@@ -3,6 +3,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { GroupedRow, GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSection';
+import { IconTile } from '@/ui/components/IconTile';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
 import { ThemedText } from '@/ui/components/ThemedText';
@@ -14,7 +15,7 @@ import {
   YOUTUBE_TERMS_URL,
 } from '@/ui/compliance';
 import { useSettings } from '@/ui/hooks/useSettings';
-import { colors, spacing } from '@/ui/theme';
+import { colors, palette, spacing } from '@/ui/theme';
 
 const NONE_GROUP_VALUE = '__none__';
 
@@ -115,6 +116,7 @@ export function SettingsScreen() {
       <GroupedSection title="Publishing defaults">
         <PickerRow
           title="Default group"
+          icon={<IconTile sf="rectangle.stack.fill" md="workspaces" color={palette.purple} />}
           subtitle="Preselected when opening Publish."
           selectedValue={selectedDefaultGroup}
           options={groupOptions}
@@ -127,6 +129,7 @@ export function SettingsScreen() {
         />
         <SwitchRow
           title="Remember last group"
+          icon={<IconTile sf="clock.arrow.circlepath" md="history" color={palette.blue} />}
           subtitle="Reuse the groups from your most recent publish."
           value={settings.rememberLastGroup}
           onValueChange={(value) => void updateSetting({ rememberLastGroup: value })}
@@ -137,6 +140,7 @@ export function SettingsScreen() {
       <GroupedSection title="Uploads & reliability">
         <SwitchRow
           title="Wi-Fi only uploads"
+          icon={<IconTile sf="wifi" md="wifi" color={palette.blue} />}
           subtitle="Pause uploads while on cellular data."
           value={settings.wifiOnly}
           onValueChange={(value) => void updateSetting({ wifiOnly: value })}
@@ -144,13 +148,15 @@ export function SettingsScreen() {
         />
         <SwitchRow
           title="Automatic retries"
-          subtitle="Retry transient network and rate-limit failures automatically."
+          icon={<IconTile sf="arrow.clockwise" md="refresh" color={palette.green} />}
+          subtitle="Try again automatically after network hiccups or rate limits."
           value={settings.autoRetry}
           onValueChange={(value) => void updateSetting({ autoRetry: value })}
           testID="settings-auto-retry"
         />
         <PickerRow
           title="Max attempts"
+          icon={<IconTile sf="number" md="tag" color={palette.teal} />}
           subtitle="Maximum automatic attempts per destination."
           selectedValue={settings.maxAttempts}
           options={MAX_ATTEMPTS_OPTIONS}
@@ -160,14 +166,16 @@ export function SettingsScreen() {
         />
         <SwitchRow
           title="Notifications"
-          subtitle="Preference stored locally. Push notifications are not enabled in this build."
+          icon={<IconTile sf="bell.badge.fill" md="notifications" color={palette.red} />}
+          subtitle="Not available in this build yet."
           value={settings.notifications}
           onValueChange={(value) => void updateSetting({ notifications: value })}
           testID="settings-notifications"
         />
         <SwitchRow
           title="Delete local video copies after publishing"
-          subtitle="Remove sandboxed copies once all destinations finish."
+          icon={<IconTile sf="trash.fill" md="delete" color={palette.gray} />}
+          subtitle="Frees space once every account has the video. Your Photos stay untouched."
           value={settings.deleteLocalCopiesAfterPublish}
           onValueChange={(value) => void updateSetting({ deleteLocalCopiesAfterPublish: value })}
           testID="settings-delete-local-copies"
@@ -175,25 +183,34 @@ export function SettingsScreen() {
       </GroupedSection>
 
       <GroupedSection title="Legal & permissions">
-        <GroupedRow title="Privacy Policy" chevron onPress={() => openExternalLink(PRIVACY_POLICY_URL)} />
+        <GroupedRow
+          title="Privacy Policy"
+          leading={<IconTile sf="hand.raised.fill" md="privacy_tip" color={palette.blue} />}
+          chevron
+          onPress={() => openExternalLink(PRIVACY_POLICY_URL)}
+        />
         <GroupedRow
           title="YouTube Terms of Service"
+          leading={<IconTile sf="play.rectangle.fill" md="smart_display" color={colors.youtube} />}
           chevron
           onPress={() => openExternalLink(YOUTUBE_TERMS_URL)}
         />
         <GroupedRow
           title="Google Privacy Policy"
+          leading={<IconTile sf="lock.fill" md="lock" color={palette.green} />}
           chevron
           onPress={() => openExternalLink(GOOGLE_PRIVACY_POLICY_URL)}
         />
         <GroupedRow
           title="Google Security Permissions"
+          leading={<IconTile sf="key.fill" md="key" color={palette.orange} />}
           subtitle="Review or revoke Google app access"
           chevron
           onPress={() => openExternalLink(GOOGLE_SECURITY_PERMISSIONS_URL)}
         />
         <GroupedRow
           title="Meta Business Integrations"
+          leading={<IconTile sf="link" md="link" color={palette.purple} />}
           subtitle="Review or revoke Facebook and Instagram access"
           chevron
           onPress={() => openExternalLink(META_BUSINESS_INTEGRATIONS_URL)}
@@ -214,6 +231,7 @@ export function SettingsScreen() {
       >
         <GroupedRow
           title="App version"
+          leading={<IconTile sf="info.circle.fill" md="info" color={palette.gray} />}
           trailing={
             <ThemedText variant="footnote" selectable tabularNums>
               {appVersion}

@@ -84,6 +84,58 @@ export const colors = {
   onTint: '#FFFFFF' as ColorValue,
 } as const;
 
+/** iOS system colour on iOS; the same vivid hue on Android (Material You would mute it). */
+function vivid(ios: ColorValue, hex: string): ColorValue {
+  return process.env.EXPO_OS === 'ios' ? ios : hex;
+}
+
+/**
+ * Vivid accents (iOS system colours, so they adapt to dark mode). Used for group colours and
+ * Settings-style icon tiles; never for body text.
+ */
+export const palette = {
+  pink: vivid(Color.ios.systemPink, '#FF2D55'),
+  orange: vivid(Color.ios.systemOrange, '#FF9500'),
+  yellow: vivid(Color.ios.systemYellow, '#FFCC00'),
+  green: vivid(Color.ios.systemGreen, '#34C759'),
+  mint: vivid(Color.ios.systemMint, '#00C7BE'),
+  teal: vivid(Color.ios.systemTeal, '#30B0C7'),
+  blue: vivid(Color.ios.systemBlue, '#007AFF'),
+  purple: vivid(Color.ios.systemPurple, '#AF52DE'),
+  red: vivid(Color.ios.systemRed, '#FF3B30'),
+  gray: vivid(Color.ios.systemGray, '#8E8E93'),
+} as const;
+
+/**
+ * Soft tinted fills behind coloured text (badges, banners). Translucent, so one value reads on
+ * light and dark backgrounds.
+ */
+export const softFill = {
+  accent: 'rgba(99, 91, 255, 0.14)',
+  success: 'rgba(52, 199, 89, 0.16)',
+  warning: 'rgba(255, 149, 0, 0.16)',
+  destructive: 'rgba(255, 59, 48, 0.14)',
+  neutral: 'rgba(142, 142, 147, 0.16)',
+} as const;
+
+const GROUP_COLORS = [
+  palette.pink,
+  palette.orange,
+  palette.green,
+  palette.teal,
+  palette.blue,
+  palette.purple,
+  palette.mint,
+  palette.yellow,
+] as const;
+
+/** Stable colour for a group, derived from its id so it never changes between launches. */
+export function groupColor(groupId: string): ColorValue {
+  let hash = 0;
+  for (let i = 0; i < groupId.length; i++) hash = (hash * 31 + groupId.charCodeAt(i)) | 0;
+  return GROUP_COLORS[Math.abs(hash) % GROUP_COLORS.length] ?? palette.blue;
+}
+
 export const spacing = {
   xxs: 2,
   xs: 4,
@@ -107,7 +159,7 @@ export const radius = {
 
 export const shadows = {
   card: '0 1px 2px rgba(0, 0, 0, 0.06)',
-  raised: '0 6px 16px rgba(0, 0, 0, 0.18)',
+  raised: '0 3px 10px rgba(0, 0, 0, 0.12)',
 } as const;
 
 export const touchTarget = {

@@ -183,6 +183,8 @@ export function GroupedRow({
 
 export interface SwitchRowProps {
   title: string;
+  /** Optional leading icon, e.g. an IconTile. */
+  icon?: ReactNode;
   subtitle?: string;
   value: boolean;
   onValueChange: (next: boolean) => void;
@@ -192,6 +194,7 @@ export interface SwitchRowProps {
 
 export function SwitchRow({
   title,
+  icon,
   subtitle,
   value,
   onValueChange,
@@ -215,6 +218,7 @@ export function SwitchRow({
         opacity: disabled ? 0.5 : 1,
       }}
     >
+      {icon}
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <ThemedText variant="body">{title}</ThemedText>
         {subtitle ? (
@@ -237,6 +241,7 @@ export interface PickerOption<T extends string | number> {
 
 export interface PickerRowProps<T extends string | number> {
   title: string;
+  icon?: ReactNode;
   subtitle?: string;
   selectedValue: T;
   options: readonly PickerOption<T>[];
@@ -247,6 +252,7 @@ export interface PickerRowProps<T extends string | number> {
 
 export function PickerRow<T extends string | number>({
   title,
+  icon,
   subtitle,
   selectedValue,
   options,
@@ -267,7 +273,8 @@ export function PickerRow<T extends string | number>({
         opacity: disabled ? 0.5 : 1,
       }}
     >
-      <View style={{ flex: 1, gap: spacing.xxs }}>
+      {icon}
+      <View style={{ flex: 1, minWidth: 120, gap: spacing.xxs }}>
         <ThemedText variant="body">{title}</ThemedText>
         {subtitle ? (
           <ThemedText variant="footnote" color={colors.secondaryLabel}>
@@ -275,19 +282,22 @@ export function PickerRow<T extends string | number>({
           </ThemedText>
         ) : null}
       </View>
-      <Host matchContents>
-        <Picker
-          selectedValue={selectedValue}
-          onValueChange={onValueChange}
-          enabled={!disabled}
-          accessibilityLabel={title}
-          testID={testID}
-        >
-          {options.map((option) => (
-            <Picker.Item key={String(option.value)} label={option.label} value={option.value} />
-          ))}
-        </Picker>
-      </Host>
+      {/* Capped so Android's full-width dropdown cannot crush the title. */}
+      <View style={{ flexShrink: 1, maxWidth: '50%' }}>
+        <Host matchContents>
+          <Picker
+            selectedValue={selectedValue}
+            onValueChange={onValueChange}
+            enabled={!disabled}
+            accessibilityLabel={title}
+            testID={testID}
+          >
+            {options.map((option) => (
+              <Picker.Item key={String(option.value)} label={option.label} value={option.value} />
+            ))}
+          </Picker>
+        </Host>
+      </View>
     </View>
   );
 }
