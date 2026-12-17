@@ -16,7 +16,8 @@ export default function PublishStackLayout() {
         contentStyle: { backgroundColor: colors.systemGroupedBackground },
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Publish' }} />
+      {/* No header: the tab already says Publish, and a pinned title just takes space. */}
+      <Stack.Screen name="index" options={{ title: 'Publish', headerShown: false }} />
     </Stack>
   );
 }

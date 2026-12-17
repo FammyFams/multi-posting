@@ -60,48 +60,44 @@ function DestinationHistoryRow({
     );
   };
 
+  const permalink = destination.progress.permalink;
+  const hasAction = canRetry || canCancel || isNeedsVerification || (isPublished && !!permalink);
+
   return (
-    <View style={{ padding: spacing.base, gap: spacing.sm }} testID={`history-dest-${destination.id}`}>
-      <Pressable
-        onPress={() => router.push({ pathname: '/destination/[id]', params: { id: destination.id } })}
-        accessibilityRole="button"
-        accessibilityLabel={`${destination.snapshot.displayName}, status ${destination.status}`}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.md,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <AccountAvatar
-          avatarUrl={null}
-          displayName={destination.snapshot.displayName}
-          platform={destination.platform}
-          size={32}
-        />
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+    <View
+      style={{ paddingHorizontal: spacing.base, paddingVertical: spacing.sm, gap: spacing.xs }}
+      testID={`history-dest-${destination.id}`}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 }}>
+        <Pressable
+          onPress={() => router.push({ pathname: '/destination/[id]', params: { id: destination.id } })}
+          accessibilityRole="button"
+          accessibilityLabel={`${destination.snapshot.displayName}, status ${destination.status}`}
+          style={({ pressed }) => ({
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <AccountAvatar
+            avatarUrl={null}
+            displayName={destination.snapshot.displayName}
+            platform={destination.platform}
+            size={32}
+          />
           <ThemedText variant="body" numberOfLines={1} style={{ flexShrink: 1 }}>
             {destination.snapshot.displayName}
           </ThemedText>
           {destination.snapshot.mode === 'demo' ? <DemoBadge /> : null}
-        </View>
-        <DestinationStatusChip status={destination.status} liveProgress={liveProgress} />
-        <AppIcon sf="chevron.right" md="chevron_right" size={14} color={colors.tertiaryLabel} />
-      </Pressable>
+        </Pressable>
 
-      {destination.progress.remoteNotice ? (
-        <ThemedText variant="footnote" color={palette.orange} selectable style={{ fontWeight: '600' }}>
-          {destination.progress.remoteNotice}
-        </ThemedText>
-      ) : null}
+        {/* "Open" already says it's posted, so the status pill only shows when there is no link. */}
+        {isPublished && permalink ? null : (
+          <DestinationStatusChip status={destination.status} liveProgress={liveProgress} />
+        )}
 
-      {destination.lastError ? (
-        <ThemedText variant="footnote" color={colors.destructive} selectable>
-          {destination.lastError.message}
-        </ThemedText>
-      ) : null}
-
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {canRetry ? (
           <PrimaryButton
             title="Retry"
@@ -112,22 +108,20 @@ function DestinationHistoryRow({
             onPress={onRetry}
           />
         ) : null}
-
         {canCancel ? (
-          <PrimaryButton title="Cancel" variant="plain" size="sm" disabled={busy} onPress={onCancel} />
+          <PrimaryButton title="Stop" variant="plain" size="sm" disabled={busy} onPress={onCancel} />
         ) : null}
-
         {isNeedsVerification ? (
           <>
             <PrimaryButton
               title="Check"
-              variant="secondary"
+              variant="plain"
               size="sm"
               onPress={() => openUrl(platformCheckUrl(destination))}
             />
             <PrimaryButton
-              title="It's Posted"
-              variant="primary"
+              title="Posted"
+              variant="secondary"
               size="sm"
               loading={busy}
               disabled={busy}
@@ -135,20 +129,25 @@ function DestinationHistoryRow({
             />
           </>
         ) : null}
-
-        {isPublished && destination.progress.permalink ? (
-          <PrimaryButton
-            title="Open"
-            variant="secondary"
-            size="sm"
-            onPress={() => {
-              if (destination.progress.permalink) {
-                openUrl(destination.progress.permalink);
-              }
-            }}
-          />
+        {isPublished && permalink ? (
+          <PrimaryButton title="Open" variant="secondary" size="sm" onPress={() => openUrl(permalink)} />
         ) : null}
+        {hasAction ? null : (
+          <AppIcon sf="chevron.right" md="chevron_right" size={14} color={colors.tertiaryLabel} />
+        )}
       </View>
+
+      {destination.progress.remoteNotice ? (
+        <ThemedText variant="footnote" color={palette.orange} selectable style={{ paddingLeft: 44 }}>
+          {destination.progress.remoteNotice}
+        </ThemedText>
+      ) : null}
+
+      {destination.lastError ? (
+        <ThemedText variant="footnote" color={colors.destructive} selectable style={{ paddingLeft: 44 }}>
+          {destination.lastError.message}
+        </ThemedText>
+      ) : null}
     </View>
   );
 }
@@ -183,22 +182,20 @@ export function HistoryScreen() {
       <GroupedSection>
         <View
           style={{
-            padding: spacing.base,
+            paddingHorizontal: spacing.base,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.sm,
             flexDirection: 'row',
-            alignItems: 'center',
+            alignItems: 'baseline',
             gap: spacing.md,
           }}
         >
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            {job.caption.trim() ? (
-              <ThemedText variant="headline" numberOfLines={2}>
-                {job.caption.trim()}
-              </ThemedText>
-            ) : null}
-            <ThemedText variant="footnote" tabularNums>
-              {formatTimestamp(job.createdAt)}
-            </ThemedText>
-          </View>
+          <ThemedText variant="headline" numberOfLines={1} style={{ flex: 1 }}>
+            {job.caption.trim() || 'Video'}
+          </ThemedText>
+          <ThemedText variant="footnote" tabularNums>
+            {formatTimestamp(job.createdAt)}
+          </ThemedText>
         </View>
 
         {destinations.map((dest) => (

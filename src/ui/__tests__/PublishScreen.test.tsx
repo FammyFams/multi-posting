@@ -23,6 +23,11 @@ jest.mock('expo-router', () => ({
   },
 }));
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual<{ default: unknown }>('react-native-safe-area-context/jest/mock').default,
+);
+
 jest.mock('expo-symbols', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
@@ -363,5 +368,23 @@ describe('PublishScreen publish flow', () => {
     await waitFor(() => expect(publishCalls).toHaveLength(1));
     const metadata = publishCalls[0]?.destinations[0]?.metadata;
     expect(metadata?.platform === 'youtube' ? metadata.privacy : null).toBe('public');
+  });
+
+  it('previews the video full screen and closes it with Done', async () => {
+    const { services } = createFakeAppServices({
+      latestVideo: sampleVideo,
+      accounts: [igAccount],
+      groups: [bothGroup],
+    });
+
+    const { getByTestId, queryByTestId } = await render(
+      <AppServicesProvider services={services}>
+        <PublishScreen />
+      </AppServicesProvider>,
+    );
+
+    await fireEvent.press(await waitFor(() => getByTestId('preview-video-button')));
+    await fireEvent.press(getByTestId('close-preview-button'));
+    expect(queryByTestId('close-preview-button')).toBeNull();
   });
 });

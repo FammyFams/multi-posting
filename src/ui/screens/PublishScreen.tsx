@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View, type ColorValue } from 'react-native';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import type { YouTubePrivacy } from '@/core/types';
@@ -207,6 +208,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 
 export function PublishScreen() {
   const form = usePublishForm();
+  const insets = useSafeAreaInsets();
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [showIssues, setShowIssues] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -257,7 +259,13 @@ export function PublishScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: spacing.base, gap: spacing.lg, paddingBottom: spacing.xxl }}
+        contentContainerStyle={{
+          padding: spacing.base,
+          // No header here. iOS insets the status bar itself (contentInsetAdjustmentBehavior); Android does not.
+          paddingTop: process.env.EXPO_OS === 'android' ? insets.top + spacing.base : spacing.base,
+          gap: spacing.lg,
+          paddingBottom: spacing.xxl,
+        }}
       >
         <View style={{ gap: spacing.sm }}>
           <GroupedSection>

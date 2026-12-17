@@ -36,7 +36,7 @@ export function TagBadge({ label, tone: toneName = 'neutral', testID, style }: T
           paddingVertical: spacing.xxs,
           borderRadius: radius.full,
           backgroundColor: tone.backgroundColor,
-          alignSelf: 'flex-start',
+          alignSelf: 'center', // badges always sit inside rows; keep them level with the text
         },
         style,
       ]}
