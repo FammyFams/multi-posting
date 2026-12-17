@@ -48,6 +48,7 @@ const progress = z.strictObject({
   bytesUploaded: num.optional(),
   remoteMediaId: str.optional(),
   permalink: str.optional(),
+  remoteNotice: str.optional(),
   pendingSideEffect: z
     .enum(['yt_init_session', 'yt_upload', 'ig_create_container', 'ig_upload', 'ig_publish'])
     .optional(),

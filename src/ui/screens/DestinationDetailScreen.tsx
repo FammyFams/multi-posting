@@ -9,7 +9,7 @@ import { ErrorView, LoadingView } from '@/ui/components/StateView';
 import { DemoBadge, DestinationStatusChip, TagBadge } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { canCancelDestination, canRetryDestination, useHistory } from '@/ui/hooks/useHistory';
-import { colors, getYouTubeCategoryLabel, spacing } from '@/ui/theme';
+import { colors, getYouTubeCategoryLabel, palette, spacing } from '@/ui/theme';
 import { formatBytes, formatHandle, formatTimestamp, platformLabel } from '@/ui/utils/format';
 
 function openUrl(url: string) {
@@ -218,6 +218,16 @@ export function DestinationDetailScreen() {
           </>
         )}
       </GroupedSection>
+
+      {destination.progress.remoteNotice ? (
+        <GroupedSection title="Heads up">
+          <View style={{ padding: spacing.base }}>
+            <ThemedText variant="subhead" color={palette.orange} selectable style={{ fontWeight: '600' }}>
+              {destination.progress.remoteNotice}
+            </ThemedText>
+          </View>
+        </GroupedSection>
+      ) : null}
 
       {destination.lastError ? (
         <GroupedSection title="Last error">

@@ -274,7 +274,7 @@ export function usePublishForm() {
   const [caption, setCaption] = useState('');
   const [youtubeTitleOverride, setYoutubeTitleOverride] = useState<string | null>(null);
   const [youtubeDescriptionOverride, setYoutubeDescriptionOverride] = useState<string | null>(null);
-  const [youtubePrivacy, setYoutubePrivacy] = useState<YouTubePrivacy>('private');
+  const [youtubePrivacy, setYoutubePrivacy] = useState<YouTubePrivacy>('public');
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState<boolean | null>(null);
   const [youtubeCategoryId, setYoutubeCategoryId] = useState<string>('22');
   const [instagramCaptionOverride, setInstagramCaptionOverride] = useState<string | null>(null);

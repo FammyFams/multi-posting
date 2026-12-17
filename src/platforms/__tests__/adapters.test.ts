@@ -392,6 +392,22 @@ test('fetch normalizes headers and distinguishes uncertain writes from failed re
     fetchMock.mockRestore();
   }
 });
+test('YouTube reports when it applied a different privacy than requested', async () => {
+  const f = setup(
+    'youtube',
+    reply({ items: [{ status: { uploadStatus: 'processed', privacyStatus: 'private' } }] }),
+  );
+  if (f.destination.metadata.platform === 'youtube') f.destination.metadata.privacy = 'public';
+  f.destination.status = 'processing';
+  f.destination.progress.remoteMediaId = 'video';
+  expect(await f.step()).toEqual({
+    type: 'advance',
+    status: 'published',
+    progress: {
+      remoteNotice: 'YouTube set this video to private instead of public. Change it in YouTube Studio.',
+    },
+  });
+});
 test('YouTube backoff is capped and duplicate rejection wins over processing', async () => {
   const f = setup(
     'youtube',

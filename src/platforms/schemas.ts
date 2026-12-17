@@ -44,6 +44,7 @@ export const videos = z.object({
           status: z
             .object({
               uploadStatus: z.enum(['uploaded', 'processed', 'failed', 'rejected', 'deleted', 'terminated']),
+              privacyStatus: z.enum(['private', 'unlisted', 'public']).optional(),
               failureReason: z.string().optional(),
               rejectionReason: z.string().optional(),
             })

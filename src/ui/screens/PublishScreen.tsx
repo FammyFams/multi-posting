@@ -11,7 +11,7 @@ import { GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSec
 import { PlatformIcon } from '@/ui/components/PlatformIcon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
-import { DemoBadge } from '@/ui/components/StatusChip';
+import { DemoBadge, TagBadge } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { VideoPreviewCard } from '@/ui/components/VideoPreviewCard';
 import {
@@ -763,12 +763,30 @@ export function PublishScreen() {
                     </View>
                     {metadata.platform === 'youtube' ? (
                       <View style={{ gap: spacing.xxs, paddingLeft: spacing.xs }}>
-                        <ThemedText variant="footnote" color={colors.label}>
-                          Title: {metadata.title}
-                        </ThemedText>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                          <TagBadge
+                            label={
+                              PRIVACY_LABELS[PRIVACY_VALUES.indexOf(metadata.privacy)] ?? metadata.privacy
+                            }
+                            tone={
+                              metadata.privacy === 'public'
+                                ? 'success'
+                                : metadata.privacy === 'private'
+                                  ? 'warning'
+                                  : 'accent'
+                            }
+                          />
+                          <ThemedText
+                            variant="footnote"
+                            color={colors.label}
+                            style={{ flex: 1 }}
+                            numberOfLines={1}
+                          >
+                            {metadata.title}
+                          </ThemedText>
+                        </View>
                         <ThemedText variant="caption1">
-                          Visibility: {metadata.privacy} · Made for Kids:{' '}
-                          {metadata.madeForKids ? 'Yes' : 'No'} · Category:{' '}
+                          Made for Kids: {metadata.madeForKids ? 'Yes' : 'No'} · Category:{' '}
                           {getYouTubeCategoryLabel(metadata.categoryId)}
                         </ThemedText>
                       </View>

@@ -215,8 +215,20 @@ export function createYouTubeAdapter({
               ),
             };
           }
-          if (upload === 'processed' || processing === 'succeeded')
+          if (upload === 'processed' || processing === 'succeeded') {
+            // YouTube can override the requested privacy (e.g. unaudited API projects, policy holds).
+            // The upload still succeeded, so publish but tell the user what YouTube actually applied.
+            const applied = state?.privacyStatus;
+            if (applied && applied !== metadata.privacy)
+              return {
+                type: 'advance',
+                status: 'published',
+                progress: {
+                  remoteNotice: `YouTube set this video to ${applied} instead of ${metadata.privacy}. Change it in YouTube Studio.`,
+                },
+              };
             return { type: 'advance', status: 'published' };
+          }
           // Back off with time spent waiting (each poll costs quota); attemptCount does not grow while waiting.
           return {
             type: 'wait',

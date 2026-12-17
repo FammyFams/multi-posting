@@ -127,6 +127,11 @@ export interface DestinationProgress {
   bytesUploaded?: number;
   remoteMediaId?: string;
   permalink?: string;
+  /**
+   * Something the platform changed that the user should know about, even though publishing
+   * succeeded (e.g. YouTube applied a different privacy than requested). Plain text, no secrets.
+   */
+  remoteNotice?: string;
   /** Name of the remote call that was started but whose outcome is not yet recorded. */
   pendingSideEffect?: 'yt_init_session' | 'yt_upload' | 'ig_create_container' | 'ig_upload' | 'ig_publish';
 }

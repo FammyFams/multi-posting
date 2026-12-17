@@ -13,7 +13,7 @@ import { DemoBadge, DestinationStatusChip, TagBadge } from '@/ui/components/Stat
 import { ThemedText } from '@/ui/components/ThemedText';
 import { StaticVideoThumbnail } from '@/ui/components/VideoPreviewCard';
 import { canCancelDestination, canRetryDestination, useHistory } from '@/ui/hooks/useHistory';
-import { colors, spacing } from '@/ui/theme';
+import { colors, palette, spacing } from '@/ui/theme';
 import { formatDuration, formatHandle, formatTimestamp } from '@/ui/utils/format';
 
 function openUrl(url: string) {
@@ -117,6 +117,12 @@ function DestinationHistoryRow({
       {destination.status === 'processing' ? (
         <ThemedText variant="caption1" color={colors.secondaryLabel}>
           Video bytes are uploaded. Waiting for the platform to finish processing before it is published.
+        </ThemedText>
+      ) : null}
+
+      {destination.progress.remoteNotice ? (
+        <ThemedText variant="footnote" color={palette.orange} selectable style={{ fontWeight: '600' }}>
+          {destination.progress.remoteNotice}
         </ThemedText>
       ) : null}
 

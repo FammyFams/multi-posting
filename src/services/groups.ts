@@ -8,7 +8,7 @@ export function defaultGroupDefaults(): GroupDefaults {
     youtube: {
       titleTemplate: '{caption_first_line}',
       descriptionTemplate: '{caption}\n\n{hashtags}',
-      privacy: 'private',
+      privacy: 'public',
       madeForKids: false,
       categoryId: '22',
       tags: [],
