@@ -29,7 +29,7 @@ export function GroupedSection({
   );
 
   return (
-    <View style={[{ gap: spacing.xs }, style]}>
+    <View style={[{ gap: spacing.sm }, style]}>
       {(title || headerRight) && (
         <View
           style={{
@@ -41,9 +41,9 @@ export function GroupedSection({
         >
           {title ? (
             <ThemedText
-              variant="footnote"
+              variant="subhead"
               color={colors.secondaryLabel}
-              style={{ textTransform: 'uppercase', letterSpacing: 0.3 }}
+              style={{ fontWeight: '600' }}
               accessibilityRole="header"
             >
               {title}
@@ -58,7 +58,7 @@ export function GroupedSection({
         style={[
           {
             backgroundColor: colors.secondarySystemGroupedBackground,
-            borderRadius: inset ? radius.lg : 0,
+            borderRadius: inset ? radius.section : 0,
             borderCurve: 'continuous',
             overflow: 'hidden',
           },

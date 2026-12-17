@@ -6,7 +6,6 @@ import type { AccountGroup, ConnectedAccount, GroupDefaults, YouTubePrivacy } fr
 import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSection';
-import { PlatformIcon } from '@/ui/components/PlatformIcon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
 import { DemoBadge } from '@/ui/components/StatusChip';
@@ -184,8 +183,12 @@ function GroupEditorForm({
                   size={22}
                   color={checked ? colors.accent : colors.tertiaryLabel}
                 />
-                <AccountAvatar avatarUrl={account.avatarUrl} displayName={account.displayName} size={32} />
-                <PlatformIcon platform={account.platform} size={18} />
+                <AccountAvatar
+                  avatarUrl={account.avatarUrl}
+                  displayName={account.displayName}
+                  platform={account.platform}
+                  size={32}
+                />
                 <View style={{ flex: 1, gap: spacing.xxs }}>
                   <View
                     style={{

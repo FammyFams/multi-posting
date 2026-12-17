@@ -30,7 +30,12 @@ function AccountRow({
   return (
     <View style={{ padding: spacing.base, gap: spacing.md }} testID={`account-row-${account.id}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <AccountAvatar avatarUrl={account.avatarUrl} displayName={account.displayName} size={40} />
+        <AccountAvatar
+          avatarUrl={account.avatarUrl}
+          displayName={account.displayName}
+          platform={account.platform}
+          size={40}
+        />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
             <ThemedText variant="headline">{account.displayName}</ThemedText>

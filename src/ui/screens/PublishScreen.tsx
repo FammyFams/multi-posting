@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import { Stack } from 'expo-router/stack';
 import * as WebBrowser from 'expo-web-browser';
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import type { YouTubePrivacy } from '@/core/types';
@@ -43,8 +44,9 @@ function openExternalUrl(url: string) {
 
 export function PublishScreen() {
   const form = usePublishForm();
-  const [youtubeExpanded, setYoutubeExpanded] = useState(true);
-  const [instagramExpanded, setInstagramExpanded] = useState(true);
+  // Collapsed by default: the summary row shows the current choices and flags anything required.
+  const [youtubeExpanded, setYoutubeExpanded] = useState(false);
+  const [instagramExpanded, setInstagramExpanded] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   if (form.loading) {
@@ -69,6 +71,20 @@ export function PublishScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.systemGroupedBackground }}>
+      {/* iOS only: Android header buttons need an image icon. The inline Publish button stays on both. */}
+      {process.env.EXPO_OS === 'ios' ? (
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button
+            variant="prominent"
+            tintColor={colors.accent}
+            disabled={!form.readiness.canPublish || form.isSubmitting}
+            accessibilityLabel={form.readiness.buttonLabel}
+            onPress={() => setConfirmOpen(true)}
+          >
+            Publish
+          </Stack.Toolbar.Button>
+        </Stack.Toolbar>
+      ) : null}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -78,7 +94,7 @@ export function PublishScreen() {
           paddingBottom: spacing.xxl,
         }}
       >
-        <GroupedSection title="Video">
+        <GroupedSection>
           <VideoPreviewCard
             video={form.video}
             loading={form.loading}
@@ -91,7 +107,12 @@ export function PublishScreen() {
         </GroupedSection>
 
         <GroupedSection
-          title="Groups"
+          title="Post to"
+          footer={
+            form.groups.length > 1
+              ? 'Tap groups to combine them. An account in two groups still gets the video once.'
+              : undefined
+          }
           headerRight={
             <Pressable
               onPress={() => router.push('/group-editor')}
@@ -121,7 +142,7 @@ export function PublishScreen() {
           ) : (
             <View
               style={{
-                padding: spacing.md,
+                padding: spacing.base,
                 flexDirection: 'row',
                 flexWrap: 'wrap',
                 gap: spacing.sm,
@@ -141,8 +162,7 @@ export function PublishScreen() {
                       minHeight: touchTarget.minHeight,
                       paddingHorizontal: spacing.md,
                       paddingVertical: spacing.sm,
-                      borderRadius: radius.md,
-                      borderCurve: 'continuous',
+                      borderRadius: radius.full,
                       backgroundColor: selected ? colors.accent : colors.tertiarySystemFill,
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -183,7 +203,7 @@ export function PublishScreen() {
         />
 
         <GroupedSection
-          title="Shared caption"
+          title="Caption"
           headerRight={
             <ThemedText variant="caption1" tabularNums>
               {captionCharCount} chars
@@ -214,11 +234,12 @@ export function PublishScreen() {
         </GroupedSection>
 
         {form.readiness.hasYouTube ? (
-          <GroupedSection title="YouTube">
+          <GroupedSection>
             <Pressable
               onPress={() => setYoutubeExpanded((prev) => !prev)}
               accessibilityRole="button"
               accessibilityLabel="YouTube settings"
+              testID="youtube-details-toggle"
               accessibilityState={{ expanded: youtubeExpanded }}
               style={{
                 minHeight: touchTarget.minHeight,
@@ -233,8 +254,11 @@ export function PublishScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 }}>
                 <PlatformIcon platform="youtube" />
                 <View style={{ flex: 1 }}>
-                  <ThemedText variant="headline">YouTube details</ThemedText>
-                  <ThemedText variant="footnote">
+                  <ThemedText variant="headline">YouTube</ThemedText>
+                  <ThemedText
+                    variant="footnote"
+                    color={form.youtubeMadeForKids === null ? colors.destructive : colors.secondaryLabel}
+                  >
                     {PRIVACY_LABELS[privacyIndex]} ·{' '}
                     {form.youtubeMadeForKids === null
                       ? 'Made for Kids required'
@@ -373,10 +397,7 @@ export function PublishScreen() {
                         flex: 1,
                         minHeight: touchTarget.minHeight,
                         paddingHorizontal: spacing.md,
-                        borderRadius: radius.md,
-                        borderCurve: 'continuous',
-                        borderWidth: 1,
-                        borderColor: form.youtubeMadeForKids === true ? colors.accent : colors.separator,
+                        borderRadius: radius.full,
                         backgroundColor:
                           form.youtubeMadeForKids === true ? colors.accent : colors.tertiarySystemFill,
                         alignItems: 'center',
@@ -403,10 +424,7 @@ export function PublishScreen() {
                         flex: 1,
                         minHeight: touchTarget.minHeight,
                         paddingHorizontal: spacing.md,
-                        borderRadius: radius.md,
-                        borderCurve: 'continuous',
-                        borderWidth: 1,
-                        borderColor: form.youtubeMadeForKids === false ? colors.accent : colors.separator,
+                        borderRadius: radius.full,
                         backgroundColor:
                           form.youtubeMadeForKids === false ? colors.accent : colors.tertiarySystemFill,
                         alignItems: 'center',
@@ -446,11 +464,12 @@ export function PublishScreen() {
         ) : null}
 
         {form.readiness.hasInstagram ? (
-          <GroupedSection title="Instagram">
+          <GroupedSection>
             <Pressable
               onPress={() => setInstagramExpanded((prev) => !prev)}
               accessibilityRole="button"
               accessibilityLabel="Instagram settings"
+              testID="instagram-details-toggle"
               accessibilityState={{ expanded: instagramExpanded }}
               style={{
                 minHeight: touchTarget.minHeight,
@@ -465,7 +484,7 @@ export function PublishScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 }}>
                 <PlatformIcon platform="instagram" />
                 <View style={{ flex: 1 }}>
-                  <ThemedText variant="headline">Instagram Reels details</ThemedText>
+                  <ThemedText variant="headline">Instagram Reels</ThemedText>
                   <ThemedText variant="footnote">
                     {form.instagramShareToFeed ? 'Also share to Feed' : 'Reels tab only'}
                   </ThemedText>

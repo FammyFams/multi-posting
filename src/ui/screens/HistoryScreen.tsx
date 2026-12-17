@@ -6,7 +6,7 @@ import type { PublishDestination } from '@/core/types';
 import type { JobWithDestinations } from '@/services/appServices.types';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { GroupedSection } from '@/ui/components/GroupedSection';
-import { PlatformIcon } from '@/ui/components/PlatformIcon';
+import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/ui/components/StateView';
 import { DemoBadge, DestinationStatusChip, TagBadge } from '@/ui/components/StatusChip';
@@ -88,7 +88,12 @@ function DestinationHistoryRow({
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <PlatformIcon platform={destination.platform} size={18} />
+        <AccountAvatar
+          avatarUrl={null}
+          displayName={destination.snapshot.displayName}
+          platform={destination.platform}
+          size={32}
+        />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
             <ThemedText variant="headline">{destination.snapshot.displayName}</ThemedText>
@@ -220,7 +225,7 @@ export function HistoryScreen() {
             gap: spacing.md,
           }}
         >
-          <StaticVideoThumbnail uri={video?.localUri ?? null} />
+          <StaticVideoThumbnail uri={video?.localUri ?? null} width={54} height={96} />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <ThemedText variant="headline" numberOfLines={2}>
               {job.caption.trim() || 'Untitled publish job'}

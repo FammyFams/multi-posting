@@ -23,6 +23,16 @@ jest.mock('expo-router', () => ({
   },
 }));
 
+jest.mock('expo-router/stack', () => {
+  function Toolbar() {
+    return null;
+  }
+  Toolbar.Button = function ToolbarButton() {
+    return null;
+  };
+  return { Stack: { Toolbar } };
+});
+
 jest.mock('expo-symbols', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
@@ -209,6 +219,7 @@ describe('PublishScreen enable/disable rules', () => {
     expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(true);
 
     // Choose "No, Not Made for Kids" -> now enabled.
+    await fireEvent.press(getByTestId('youtube-details-toggle'));
     await fireEvent.press(getByTestId('made-for-kids-no'));
     await waitFor(() => {
       expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(false);
@@ -226,6 +237,7 @@ describe('PublishScreen enable/disable rules', () => {
 
     // Validation error: Instagram > 30 hashtags disables button again.
     const tooManyTags = Array.from({ length: 31 }, (_, i) => `#tag${i + 1}`).join(' ');
+    await fireEvent.press(getByTestId('instagram-details-toggle'));
     await fireEvent.changeText(getByTestId('instagram-caption-input'), tooManyTags);
     expect(getByTestId('publish-button').props.accessibilityState?.disabled).toBe(true);
 

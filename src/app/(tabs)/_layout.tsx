@@ -1,9 +1,10 @@
 import React from 'react';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { colors } from '@/ui/theme';
 
 export default function TabsLayout() {
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={colors.accent}>
       <NativeTabs.Trigger name="(publish)">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'square.and.arrow.up', selected: 'square.and.arrow.up.fill' }}

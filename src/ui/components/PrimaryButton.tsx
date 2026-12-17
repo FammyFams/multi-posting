@@ -88,7 +88,8 @@ export function PrimaryButton({
       style={({ pressed }) => [
         {
           backgroundColor: palette.backgroundColor,
-          borderRadius: radius.lg,
+          // Capsule, like iOS 26 prominent buttons.
+          borderRadius: radius.full,
           borderCurve: 'continuous',
           alignItems: 'center',
           justifyContent: 'center',

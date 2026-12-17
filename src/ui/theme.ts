@@ -1,5 +1,18 @@
-import { Platform, StyleSheet, type ColorValue, type TextStyle } from 'react-native';
+import { DynamicColorIOS, Platform, StyleSheet, type ColorValue, type TextStyle } from 'react-native';
 import { Color } from 'expo-router';
+
+/**
+ * Brand accent ("Multi-Posting indigo"). A light/dark pair wrapped in DynamicColorIOS so it stays
+ * static-safe (usable at module scope) and still flips with the system appearance on iOS.
+ * Light #4F46E5 gives 6.3:1 against white; dark #6E66F5 keeps white button labels legible.
+ */
+const BRAND_LIGHT = '#4F46E5';
+const BRAND_DARK = '#6E66F5';
+
+function brandColor(): ColorValue {
+  if (process.env.EXPO_OS === 'ios') return DynamicColorIOS({ light: BRAND_LIGHT, dark: BRAND_DARK });
+  return process.env.EXPO_OS === 'android' ? Color.android.dynamic.primary : BRAND_LIGHT;
+}
 
 function pickColor(ios: ColorValue, android: ColorValue, fallback: string): ColorValue {
   return Platform.select({ ios, android, default: fallback }) ?? fallback;
@@ -53,8 +66,8 @@ export const colors = {
     '#F2F2F7',
   ),
 
-  accent: pickColor(Color.ios.systemBlue, Color.android.dynamic.primary, '#007AFF'),
-  link: pickColor(Color.ios.link, Color.android.dynamic.primary, '#007AFF'),
+  accent: brandColor(),
+  link: brandColor(),
   success: pickColor(Color.ios.systemGreen, Color.android.dynamic.tertiary, '#34C759'),
   warning: pickColor(Color.ios.systemOrange, Color.android.dynamic.secondary, '#FF9500'),
   destructive: pickColor(Color.ios.systemRed, Color.android.dynamic.error, '#FF3B30'),
@@ -62,6 +75,10 @@ export const colors = {
   gray: pickColor(Color.ios.systemGray, Color.android.dynamic.outline, '#8E8E93'),
   gray4: pickColor(Color.ios.systemGray4, Color.android.dynamic.outlineVariant, '#D1D1D6'),
   gray5: pickColor(Color.ios.systemGray5, Color.android.dynamic.surfaceVariant, '#E5E5EA'),
+
+  // Deliberately fixed: platform brand colours are the same in light and dark mode.
+  youtube: '#FF0033' as ColorValue,
+  instagram: '#DD2A7B' as ColorValue,
 
   // Deliberately fixed: text on a solid accent/destructive fill stays light in both modes.
   onTint: '#FFFFFF' as ColorValue,
@@ -83,13 +100,23 @@ export const radius = {
   md: 10,
   lg: 12,
   xl: 16,
+  /** iOS 26 inset-grouped sections and hero media. */
+  section: 24,
   full: 9999,
+} as const;
+
+export const shadows = {
+  card: '0 1px 2px rgba(0, 0, 0, 0.06)',
+  raised: '0 6px 16px rgba(0, 0, 0, 0.18)',
 } as const;
 
 export const touchTarget = {
   minHeight: 44,
   minWidth: 44,
 } as const;
+
+/** Instagram's brand gradient, for experimental_backgroundImage (New Architecture). */
+export const INSTAGRAM_GRADIENT = 'linear-gradient(45deg, #F58529 0%, #DD2A7B 55%, #8134AF 100%)';
 
 export const hairline = StyleSheet.hairlineWidth;
 

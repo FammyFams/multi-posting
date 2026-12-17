@@ -8,7 +8,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/ui/components/StateView';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { useGroups } from '@/ui/hooks/useGroups';
-import { colors, spacing } from '@/ui/theme';
+import { colors, radius, spacing } from '@/ui/theme';
 
 function GroupAvatarStack({
   memberIds,
@@ -29,7 +29,15 @@ function GroupAvatarStack({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {members.map((member, idx) => (
-        <View key={member.id} style={{ marginLeft: idx === 0 ? 0 : -10 }}>
+        <View
+          key={member.id}
+          style={{
+            marginLeft: idx === 0 ? 0 : -10,
+            borderRadius: radius.full,
+            borderWidth: 2,
+            borderColor: colors.secondarySystemGroupedBackground,
+          }}
+        >
           <AccountAvatar avatarUrl={member.avatarUrl} displayName={member.displayName} size={28} />
         </View>
       ))}

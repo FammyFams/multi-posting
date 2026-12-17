@@ -1,13 +1,17 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
+import type { Platform } from '@/core/types';
+import { AppIcon } from '@/ui/components/AppIcon';
 import { ThemedText } from '@/ui/components/ThemedText';
-import { colors, radius } from '@/ui/theme';
+import { INSTAGRAM_GRADIENT, colors, radius } from '@/ui/theme';
 
 export interface AccountAvatarProps {
   avatarUrl: string | null;
   displayName: string;
   size?: number;
+  /** Shows a small brand badge in the corner so mixed account lists stay scannable. */
+  platform?: Platform;
 }
 
 function initialsFromName(name: string): string {
@@ -17,38 +21,68 @@ function initialsFromName(name: string): string {
   return `${words[0]![0] ?? ''}${words[1]![0] ?? ''}`.toUpperCase();
 }
 
-export function AccountAvatar({ avatarUrl, displayName, size = 36 }: AccountAvatarProps) {
-  if (avatarUrl) {
-    return (
-      <Image
-        source={{ uri: avatarUrl }}
-        contentFit="cover"
-        accessibilityLabel={`${displayName} avatar`}
-        style={{
-          width: size,
-          height: size,
-          borderRadius: radius.full,
-          backgroundColor: colors.tertiarySystemFill,
-        }}
-      />
-    );
-  }
-
+function PlatformBadge({ platform, avatarSize }: { platform: Platform; avatarSize: number }) {
+  const isYouTube = platform === 'youtube';
+  const size = Math.max(14, Math.round(avatarSize * 0.42));
   return (
     <View
-      accessibilityLabel={`${displayName} avatar`}
       style={{
+        position: 'absolute',
+        right: -2,
+        bottom: -2,
         width: size,
         height: size,
         borderRadius: radius.full,
-        backgroundColor: colors.secondarySystemFill,
+        // Ring in the row background colour separates the badge from the photo.
+        borderWidth: 2,
+        borderColor: colors.secondarySystemGroupedBackground,
+        backgroundColor: isYouTube ? colors.youtube : colors.instagram,
+        experimental_backgroundImage: isYouTube ? undefined : INSTAGRAM_GRADIENT,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <ThemedText variant="caption1" color={colors.secondaryLabel} style={{ fontWeight: '600' }}>
-        {initialsFromName(displayName)}
-      </ThemedText>
+      <AppIcon
+        sf={isYouTube ? 'play.fill' : 'camera.fill'}
+        md={isYouTube ? 'play_arrow' : 'photo_camera'}
+        size={Math.round(size * 0.5)}
+        color={colors.onTint}
+      />
+    </View>
+  );
+}
+
+export function AccountAvatar({ avatarUrl, displayName, size = 36, platform }: AccountAvatarProps) {
+  const circle = { width: size, height: size, borderRadius: radius.full } as const;
+
+  return (
+    <View accessibilityLabel={`${displayName} avatar`} style={{ width: size, height: size }}>
+      {avatarUrl ? (
+        <Image
+          source={{ uri: avatarUrl }}
+          contentFit="cover"
+          style={{ ...circle, backgroundColor: colors.tertiarySystemFill }}
+        />
+      ) : (
+        <View
+          style={{
+            ...circle,
+            backgroundColor: colors.accent,
+            experimental_backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.18), rgba(0,0,0,0.12))',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <ThemedText
+            variant={size >= 36 ? 'subhead' : 'caption1'}
+            color={colors.onTint}
+            style={{ fontWeight: '700' }}
+          >
+            {initialsFromName(displayName)}
+          </ThemedText>
+        </View>
+      )}
+      {platform ? <PlatformBadge platform={platform} avatarSize={size} /> : null}
     </View>
   );
 }

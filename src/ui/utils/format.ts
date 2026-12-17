@@ -57,7 +57,7 @@ export function formatResolution(width: number, height: number): string {
   if (width <= 0 || height <= 0) {
     return 'Unknown resolution';
   }
-  return `${Math.round(width)} x ${Math.round(height)}`;
+  return `${Math.round(width)} × ${Math.round(height)}`;
 }
 
 export function formatTimestamp(epochMs: number | null): string {

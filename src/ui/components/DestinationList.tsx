@@ -1,9 +1,9 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import type { AuthStatus, ConnectedAccount, PublishDestination } from '@/core/types';
+import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { GroupedSection } from '@/ui/components/GroupedSection';
-import { PlatformIcon } from '@/ui/components/PlatformIcon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { AuthStatusChip, DemoBadge } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
@@ -97,7 +97,11 @@ export function DestinationList({
                 size={22}
                 color={isSelected ? colors.accent : colors.tertiaryLabel}
               />
-              <PlatformIcon platform={account.platform} />
+              <AccountAvatar
+                avatarUrl={account.avatarUrl}
+                displayName={account.displayName}
+                platform={account.platform}
+              />
               <View style={{ flex: 1, gap: spacing.xxs }}>
                 <View
                   style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}
@@ -140,7 +144,11 @@ export function DestinationList({
               }}
             >
               <View style={{ opacity: 0.45 }}>
-                <PlatformIcon platform={account.platform} />
+                <AccountAvatar
+                  avatarUrl={account.avatarUrl}
+                  displayName={account.displayName}
+                  platform={account.platform}
+                />
               </View>
               <View style={{ flex: 1, gap: spacing.xs, opacity: 0.6 }}>
                 <View
