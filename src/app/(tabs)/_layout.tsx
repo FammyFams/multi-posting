@@ -1,50 +1,70 @@
 import React from 'react';
+import { Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { MEADOW, colors } from '@/ui/theme';
 
-// iOS keeps the system glass tab bar; Android's Material bar takes the meadow colours.
+// Android keeps the native Material bar in meadow colours. On iOS the native bar is
+// Liquid Glass, and the iOS 27 SDK ignores UIDesignRequiresCompatibility, so the
+// glass selection bubble can't be turned off there. iOS uses a plain JS tab bar
+// instead (owner's choice: no glass bubble).
 const isAndroid = process.env.EXPO_OS === 'android';
 
+const TABS: { name: string; title: string; icon: SFSymbol; selectedIcon: SFSymbol; md: AndroidSymbol }[] = [
+  { name: '(publish)', title: 'Publish', icon: 'square.and.arrow.up', selectedIcon: 'square.and.arrow.up.fill', md: 'publish' },
+  { name: '(groups)', title: 'Groups', icon: 'rectangle.stack', selectedIcon: 'rectangle.stack.fill', md: 'workspaces' },
+  { name: '(accounts)', title: 'Accounts', icon: 'person.crop.circle', selectedIcon: 'person.crop.circle.fill', md: 'account_circle' },
+  { name: '(history)', title: 'History', icon: 'clock', selectedIcon: 'clock.fill', md: 'history' },
+  { name: '(settings)', title: 'Settings', icon: 'gearshape', selectedIcon: 'gearshape.fill', md: 'settings' },
+];
+
 export default function TabsLayout() {
+  if (isAndroid) {
+    return (
+      <NativeTabs
+        tintColor={colors.accent}
+        backgroundColor={MEADOW.light.card}
+        indicatorColor={MEADOW.light.softTint}
+      >
+        {TABS.map((tab) => (
+          <NativeTabs.Trigger key={tab.name} name={tab.name}>
+            <NativeTabs.Trigger.Icon md={tab.md} />
+            <NativeTabs.Trigger.Label>{tab.title}</NativeTabs.Trigger.Label>
+          </NativeTabs.Trigger>
+        ))}
+      </NativeTabs>
+    );
+  }
+
   return (
-    <NativeTabs
-      tintColor={colors.accent}
-      backgroundColor={isAndroid ? MEADOW.light.card : undefined}
-      indicatorColor={isAndroid ? MEADOW.light.softTint : undefined}
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.secondaryLabel,
+        tabBarStyle: {
+          backgroundColor: colors.secondarySystemGroupedBackground,
+          borderTopColor: colors.separator,
+        },
+      }}
     >
-      <NativeTabs.Trigger name="(publish)">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'square.and.arrow.up', selected: 'square.and.arrow.up.fill' }}
-          md="publish"
+      {TABS.map((tab) => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: tab.title,
+            tabBarIcon: ({ color, focused, size }) => (
+              <SymbolView
+                name={focused ? tab.selectedIcon : tab.icon}
+                tintColor={color}
+                size={size}
+                resizeMode="scaleAspectFit"
+              />
+            ),
+          }}
         />
-        <NativeTabs.Trigger.Label>Publish</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="(groups)">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'rectangle.stack', selected: 'rectangle.stack.fill' }}
-          md="workspaces"
-        />
-        <NativeTabs.Trigger.Label>Groups</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="(accounts)">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }}
-          md="account_circle"
-        />
-        <NativeTabs.Trigger.Label>Accounts</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="(history)">
-        <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} md="history" />
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="(settings)">
-        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} md="settings" />
-        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      ))}
+    </Tabs>
   );
 }

@@ -20,9 +20,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     config: { usesNonExemptEncryption: false },
     infoPlist: {
       NSPhotoLibraryUsageDescription: PHOTOS_USAGE,
-      // Owner prefers the classic (pre-Liquid Glass) look, e.g. no glass bubble on the tab bar.
-      // Apple's temporary switch: ignored once the app is built with the iOS 27 SDK.
-      UIDesignRequiresCompatibility: true,
+      // No UIDesignRequiresCompatibility: EAS builds with the iOS 27 SDK, which ignores it.
+      // The glass tab bar is avoided in src/app/(tabs)/_layout.tsx instead.
     },
   },
   android: {

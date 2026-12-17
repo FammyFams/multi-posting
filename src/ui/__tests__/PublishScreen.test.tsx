@@ -350,7 +350,7 @@ describe('PublishScreen publish flow', () => {
       groups: [oldGroup],
     });
 
-    const { getByTestId, getByText } = await render(
+    const { getByTestId, getByText, queryByTestId } = await render(
       <AppServicesProvider services={services}>
         <PublishScreen />
       </AppServicesProvider>,
@@ -368,6 +368,12 @@ describe('PublishScreen publish flow', () => {
     await waitFor(() => expect(publishCalls).toHaveLength(1));
     const metadata = publishCalls[0]?.destinations[0]?.metadata;
     expect(metadata?.platform === 'youtube' ? metadata.privacy : null).toBe('public');
+
+    // After posting, the form is empty again: no video, no caption, but the group stays.
+    await waitFor(() => expect(queryByTestId('preview-video-button')).toBeNull());
+    expect(getByTestId('choose-video-button')).toBeTruthy();
+    expect(getByTestId('shared-caption-input').props.value).toBe('');
+    expect(getByTestId('group-chip-grp-old').props.accessibilityState?.checked).toBe(true);
   });
 
   it('previews the video full screen and closes it with Done', async () => {

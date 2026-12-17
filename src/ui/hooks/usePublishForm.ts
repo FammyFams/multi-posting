@@ -288,6 +288,9 @@ export function usePublishForm() {
 
   const initializedSelectionRef = useRef(false);
   const submittingRef = useRef(false);
+  // The newest Photos video is offered once, on first load. Later reloads (e.g. after a
+  // post clears the form) must not put it back.
+  const autoPickedVideoRef = useRef(false);
 
   const fallbackDefaults = useMemo<GroupDefaults>(
     () => services.groups.defaultGroupDefaults(),
@@ -339,7 +342,8 @@ export function usePublishForm() {
           setSelectedGroupIds((prev) => prev.filter((id) => groupIdSet.has(id)));
         }
 
-        if (access === 'all' || access === 'limited') {
+        if ((access === 'all' || access === 'limited') && !autoPickedVideoRef.current) {
+          autoPickedVideoRef.current = true;
           const latest = await services.media.latestVideo();
           if (!cancelled) {
             setVideo((current) => current ?? latest);
@@ -667,6 +671,18 @@ export function usePublishForm() {
         await services.settings.update({ lastGroupIds: [...selectedGroupIds] });
       }
 
+      // Posted: clear the form so the next post starts from "+ Video". Groups stay picked.
+      setVideo(null);
+      setPersistedVideo(null);
+      setCaption('');
+      setSelectedTemplateId(null);
+      setTemplateHashtags([]);
+      setYoutubeTitleOverride(null);
+      setYoutubeDescriptionOverride(null);
+      setInstagramCaptionOverride(null);
+      setYoutubeMadeForKids(null);
+      setDeselectedAccountIds(new Set());
+      setExistingDestinations([]);
       setRightsConfirmed(false);
       notifyDataChanged();
       return job;
