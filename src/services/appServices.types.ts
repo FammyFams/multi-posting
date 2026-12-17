@@ -119,6 +119,16 @@ export interface PublishingService {
   resume(): Promise<void>;
 }
 
+/** A saved title, description and hashtags the owner can apply on Publish with one tap. */
+export interface CaptionTemplate {
+  id: string;
+  name: string;
+  title: string;
+  description: string;
+  /** Without the leading '#'. */
+  hashtags: string[];
+}
+
 export interface AppSettings {
   defaultGroupId: string | null;
   rememberLastGroup: boolean;
@@ -128,6 +138,7 @@ export interface AppSettings {
   maxAttempts: number;
   notifications: boolean;
   deleteLocalCopiesAfterPublish: boolean;
+  templates: CaptionTemplate[];
 }
 
 export interface SettingsService {

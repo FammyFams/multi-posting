@@ -13,7 +13,7 @@ import type {
   YouTubePrivacy,
 } from '@/core/types';
 import { validateVideoCommon } from '@/core/validation';
-import type { AppSettings, MediaAccess, VideoCandidate } from '@/services/appServices.types';
+import type { AppSettings, CaptionTemplate, MediaAccess, VideoCandidate } from '@/services/appServices.types';
 import { useAppServices, useDataRefresh } from '@/ui/AppServicesContext';
 import { CONSENT_VERSION } from '@/ui/compliance';
 import { countCharacters, countHashtags, extractErrorMessage, utf8ByteLength } from '@/ui/utils/format';
@@ -272,6 +272,8 @@ export function usePublishForm() {
   const [existingDestinations, setExistingDestinations] = useState<PublishDestination[]>([]);
 
   const [caption, setCaption] = useState('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [templateHashtags, setTemplateHashtags] = useState<string[]>([]);
   const [youtubeTitleOverride, setYoutubeTitleOverride] = useState<string | null>(null);
   const [youtubeDescriptionOverride, setYoutubeDescriptionOverride] = useState<string | null>(null);
   const [youtubePrivacy, setYoutubePrivacy] = useState<YouTubePrivacy>('public');
@@ -374,8 +376,28 @@ export function usePublishForm() {
   const mergedHashtags = useMemo(() => {
     const selectedSet = new Set(selectedGroupIds);
     const allTags = groups.filter((g) => selectedSet.has(g.id)).flatMap((g) => g.defaults.hashtags);
-    return normalizeHashtags(allTags);
-  }, [groups, selectedGroupIds]);
+    return normalizeHashtags([...templateHashtags, ...allTags]);
+  }, [groups, selectedGroupIds, templateHashtags]);
+
+  /** Tap a template to fill the caption, YouTube title and hashtags; tap it again to undo. */
+  const applyTemplate = useCallback(
+    (template: CaptionTemplate) => {
+      setYoutubeDescriptionOverride(null);
+      setInstagramCaptionOverride(null);
+      if (selectedTemplateId === template.id) {
+        setSelectedTemplateId(null);
+        setTemplateHashtags([]);
+        setYoutubeTitleOverride(null);
+        setCaption((current) => (current === template.description ? '' : current));
+        return;
+      }
+      setSelectedTemplateId(template.id);
+      setTemplateHashtags(template.hashtags);
+      setYoutubeTitleOverride(template.title.trim() ? template.title : null);
+      setCaption(template.description);
+    },
+    [selectedTemplateId],
+  );
 
   const allFromSelectedGroups = useMemo(
     () => resolveDestinations(groups, accounts, selectedGroupIds, []),
@@ -688,6 +710,10 @@ export function usePublishForm() {
     existingDestinations: effectiveExistingDestinations,
     caption,
     setCaption,
+    templates: settings?.templates ?? [],
+    selectedTemplateId,
+    applyTemplate,
+    hashtags: mergedHashtags,
     youtubeTitle,
     setYoutubeTitle: setYoutubeTitleOverride,
     youtubeDescription,

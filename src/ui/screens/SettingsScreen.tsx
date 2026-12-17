@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { GroupedRow, GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSection';
 import { IconTile } from '@/ui/components/IconTile';
@@ -134,6 +135,28 @@ export function SettingsScreen() {
           value={settings.deleteLocalCopiesAfterPublish}
           onValueChange={(value) => void updateSetting({ deleteLocalCopiesAfterPublish: value })}
           testID="settings-delete-local-copies"
+        />
+      </GroupedSection>
+
+      <GroupedSection title="Templates">
+        {settings.templates.map((template) => (
+          <GroupedRow
+            key={template.id}
+            title={template.name}
+            leading={<IconTile sf="text.quote" md="format_quote" color={palette.pink} />}
+            chevron
+            onPress={() =>
+              router.push({ pathname: '/template-editor', params: { templateId: template.id } })
+            }
+            testID={`settings-template-${template.id}`}
+          />
+        ))}
+        <GroupedRow
+          title="New Template"
+          titleColor={colors.accent}
+          leading={<IconTile sf="plus" md="add" color={palette.pink} />}
+          onPress={() => router.push('/template-editor')}
+          testID="settings-new-template"
         />
       </GroupedSection>
 

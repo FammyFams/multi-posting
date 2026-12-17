@@ -92,6 +92,13 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="template-editor"
+            options={{
+              presentation: 'modal',
+              title: 'Template',
+            }}
+          />
+          <Stack.Screen
             name="connect-account"
             options={{
               presentation: 'formSheet',

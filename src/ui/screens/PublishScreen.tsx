@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, TextInput, View, type ColorValue } from 'react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
@@ -98,6 +98,97 @@ function ChoiceButton({
   );
 }
 
+function Chip({
+  label,
+  selected,
+  tint,
+  onPress,
+  onLongPress,
+  testID,
+  accessibilityLabel,
+  accessibilityHint,
+}: {
+  label: string;
+  selected: boolean;
+  tint: ColorValue;
+  onPress: () => void;
+  onLongPress?: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      testID={testID}
+      accessibilityRole="checkbox"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ checked: selected }}
+      style={({ pressed }) => ({
+        minHeight: touchTarget.minHeight,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.full,
+        backgroundColor: selected ? tint : colors.tertiarySystemFill,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      {selected ? <AppIcon sf="checkmark" md="check" size={14} color={colors.onTint} weight="bold" /> : null}
+      <ThemedText
+        variant="subhead"
+        color={selected ? colors.onTint : colors.label}
+        style={{ fontWeight: '600' }}
+      >
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+function AddChip({
+  label,
+  accessibilityLabel,
+  onPress,
+  testID,
+}: {
+  label?: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => ({
+        minHeight: touchTarget.minHeight,
+        minWidth: touchTarget.minHeight,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.full,
+        backgroundColor: colors.tertiarySystemFill,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing.xs,
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <AppIcon sf="plus" md="add" size={14} color={colors.accent} weight="bold" />
+      {label ? (
+        <ThemedText variant="subhead" color={colors.accent} style={{ fontWeight: '600' }}>
+          {label}
+        </ThemedText>
+      ) : null}
+    </Pressable>
+  );
+}
+
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: spacing.xs }}>
@@ -181,63 +272,22 @@ export function PublishScreen() {
         </GroupedSection>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          {form.groups.map((group) => {
-            const selected = form.selectedGroupIds.includes(group.id);
-            const tint = groupColor(group.id);
-            return (
-              <Pressable
-                key={group.id}
-                onPress={() => form.toggleGroup(group.id)}
-                testID={`group-chip-${group.id}`}
-                accessibilityRole="checkbox"
-                accessibilityLabel={`${group.name}, ${group.memberAccountIds.length} accounts`}
-                accessibilityState={{ checked: selected }}
-                style={({ pressed }) => ({
-                  minHeight: touchTarget.minHeight,
-                  paddingHorizontal: spacing.md,
-                  borderRadius: radius.full,
-                  backgroundColor: selected ? tint : colors.tertiarySystemFill,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: spacing.xs,
-                  opacity: pressed ? 0.75 : 1,
-                })}
-              >
-                {selected ? (
-                  <AppIcon sf="checkmark" md="check" size={14} color={colors.onTint} weight="bold" />
-                ) : null}
-                <ThemedText
-                  variant="subhead"
-                  color={selected ? colors.onTint : colors.label}
-                  style={{ fontWeight: '600' }}
-                >
-                  {group.name}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={() => router.push('/group-editor')}
-            accessibilityRole="button"
+          {form.groups.map((group) => (
+            <Chip
+              key={group.id}
+              label={group.name}
+              selected={form.selectedGroupIds.includes(group.id)}
+              tint={groupColor(group.id)}
+              onPress={() => form.toggleGroup(group.id)}
+              testID={`group-chip-${group.id}`}
+              accessibilityLabel={`${group.name}, ${group.memberAccountIds.length} accounts`}
+            />
+          ))}
+          <AddChip
+            label={form.groups.length === 0 ? 'New Group' : undefined}
             accessibilityLabel="New group"
-            style={({ pressed }) => ({
-              minHeight: touchTarget.minHeight,
-              paddingHorizontal: spacing.md,
-              borderRadius: radius.full,
-              backgroundColor: colors.tertiarySystemFill,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.xs,
-              opacity: pressed ? 0.75 : 1,
-            })}
-          >
-            <AppIcon sf="plus" md="add" size={14} color={colors.accent} weight="bold" />
-            {form.groups.length === 0 ? (
-              <ThemedText variant="subhead" color={colors.accent} style={{ fontWeight: '600' }}>
-                New Group
-              </ThemedText>
-            ) : null}
-          </Pressable>
+            onPress={() => router.push('/group-editor')}
+          />
         </View>
 
         <DestinationList
@@ -250,21 +300,57 @@ export function PublishScreen() {
           reauthorizingAccountId={form.reauthorizingAccountId}
         />
 
-        <GroupedSection>
-          <View style={{ padding: spacing.md }}>
-            <TextInput
-              value={form.caption}
-              onChangeText={form.setCaption}
-              placeholder="Caption"
-              placeholderTextColor={colors.placeholderText}
-              multiline
-              textAlignVertical="top"
-              accessibilityLabel="Caption"
-              testID="shared-caption-input"
-              style={[typography.body, { minHeight: 88, color: colors.label, padding: spacing.xs }]}
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {form.templates.map((template) => (
+              <Chip
+                key={template.id}
+                label={template.name}
+                selected={form.selectedTemplateId === template.id}
+                tint={colors.accent}
+                onPress={() => form.applyTemplate(template)}
+                onLongPress={() =>
+                  router.push({ pathname: '/template-editor', params: { templateId: template.id } })
+                }
+                testID={`template-chip-${template.id}`}
+                accessibilityLabel={`${template.name} template`}
+                accessibilityHint="Long press to edit"
+              />
+            ))}
+            <AddChip
+              label={form.templates.length === 0 ? 'Template' : undefined}
+              accessibilityLabel="New template"
+              onPress={() => router.push('/template-editor')}
+              testID="new-template-chip"
             />
           </View>
-        </GroupedSection>
+
+          <GroupedSection>
+            <View style={{ padding: spacing.md, gap: spacing.xs }}>
+              <TextInput
+                value={form.caption}
+                onChangeText={form.setCaption}
+                placeholder="Caption"
+                placeholderTextColor={colors.placeholderText}
+                multiline
+                textAlignVertical="top"
+                accessibilityLabel="Caption"
+                testID="shared-caption-input"
+                style={[typography.body, { minHeight: 88, color: colors.label, padding: spacing.xs }]}
+              />
+              {form.hashtags.length > 0 ? (
+                <ThemedText
+                  variant="subhead"
+                  color={colors.accent}
+                  style={{ paddingHorizontal: spacing.xs }}
+                  testID="caption-hashtags"
+                >
+                  {form.hashtags.map((tag) => `#${tag}`).join(' ')}
+                </ThemedText>
+              ) : null}
+            </View>
+          </GroupedSection>
+        </View>
 
         {readiness.hasYouTube || readiness.hasInstagram ? (
           <GroupedSection>

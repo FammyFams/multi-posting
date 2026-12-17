@@ -15,6 +15,17 @@ const schema = z.object({
   maxAttempts: z.number().int().positive().default(DEFAULT_RETRY_POLICY.maxAttempts),
   notifications: z.boolean().default(false),
   deleteLocalCopiesAfterPublish: z.boolean().default(true),
+  templates: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string(),
+        title: z.string(),
+        description: z.string(),
+        hashtags: z.array(z.string()),
+      }),
+    )
+    .default([]),
 });
 
 export function createSettingsService(

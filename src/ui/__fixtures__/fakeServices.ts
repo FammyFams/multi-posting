@@ -64,6 +64,7 @@ export function createFakeAppServices(options: FakeServicesOptions = {}): {
     maxAttempts: 5,
     notifications: false,
     deleteLocalCopiesAfterPublish: false,
+    templates: [],
     ...options.settings,
   };
 

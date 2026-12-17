@@ -285,4 +285,50 @@ describe('PublishScreen publish flow', () => {
     expect(queryByTestId('youtube-upload-notice')).toBeNull();
     expect(publishCalls).toHaveLength(0);
   });
+
+  it('fills caption, YouTube title and hashtags from a template, and clears them on a second tap', async () => {
+    const { services } = createFakeAppServices({
+      latestVideo: sampleVideo,
+      accounts: [ytAccount, igAccount],
+      groups: [bothGroup],
+      settings: {
+        templates: [
+          {
+            id: 'tpl-1',
+            name: 'Speedpaint',
+            title: 'Speedpaint of the day',
+            description: 'Painted live in 10 minutes.',
+            hashtags: ['art', 'speedpaint'],
+          },
+        ],
+      },
+    });
+
+    const { getByTestId, getByText, queryByTestId } = await render(
+      <AppServicesProvider services={services}>
+        <PublishScreen />
+      </AppServicesProvider>,
+    );
+
+    await fireEvent.press(await waitFor(() => getByTestId('group-chip-grp-both')));
+    await fireEvent.press(getByTestId('template-chip-tpl-1'));
+
+    expect(getByTestId('shared-caption-input').props.value).toBe('Painted live in 10 minutes.');
+    expect(getByText('#art #speedpaint')).toBeTruthy();
+
+    await fireEvent.press(getByTestId('options-toggle'));
+    expect(getByTestId('youtube-title-input').props.value).toBe('Speedpaint of the day');
+    expect(getByTestId('youtube-description-input').props.value).toBe(
+      'Painted live in 10 minutes.\n\n#art #speedpaint',
+    );
+    expect(getByTestId('instagram-caption-input').props.value).toBe(
+      'Painted live in 10 minutes.\n\n#art #speedpaint',
+    );
+
+    // Second tap undoes the template.
+    await fireEvent.press(getByTestId('template-chip-tpl-1'));
+    expect(getByTestId('shared-caption-input').props.value).toBe('');
+    expect(queryByTestId('caption-hashtags')).toBeNull();
+    expect(getByTestId('youtube-title-input').props.value).toBe('');
+  });
 });
