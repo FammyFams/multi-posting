@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { GroupedRow, GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSection';
 import { IconTile } from '@/ui/components/IconTile';
@@ -15,7 +16,9 @@ import {
   YOUTUBE_TERMS_URL,
 } from '@/ui/compliance';
 import { useSettings } from '@/ui/hooks/useSettings';
-import { colors, palette, spacing } from '@/ui/theme';
+import { colors, palette, radius, shadows, spacing } from '@/ui/theme';
+
+import appIcon from '../../../assets/images/icon.png';
 
 const NONE_GROUP_VALUE = '__none__';
 
@@ -270,6 +273,27 @@ export function SettingsScreen() {
           />
         </View>
       </GroupedSection>
+
+      <View style={{ alignItems: 'center', gap: spacing.sm, paddingTop: spacing.lg }} accessible>
+        <Image
+          source={appIcon}
+          accessibilityLabel="Multi-Posting logo"
+          style={{
+            width: 64,
+            height: 64,
+            // iOS app-icon corner proportion.
+            borderRadius: radius.lg + 2,
+            borderCurve: 'continuous',
+            boxShadow: shadows.card,
+          }}
+        />
+        <View style={{ alignItems: 'center', gap: spacing.xxs }}>
+          <ThemedText variant="headline">Multi-Posting</ThemedText>
+          <ThemedText variant="footnote" tabularNums>
+            Version {appVersion}
+          </ThemedText>
+        </View>
+      </View>
     </ScrollView>
   );
 }
