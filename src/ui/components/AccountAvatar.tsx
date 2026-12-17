@@ -69,7 +69,6 @@ export function AccountAvatar({ avatarUrl, displayName, size = 36, platform }: A
             ...circle,
             // Stable per-account colour (same hash as groups) so accounts are easy to tell apart.
             backgroundColor: groupColor(displayName),
-            experimental_backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.18), rgba(0,0,0,0.12))',
             alignItems: 'center',
             justifyContent: 'center',
           }}

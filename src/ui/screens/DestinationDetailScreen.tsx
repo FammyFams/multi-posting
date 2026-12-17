@@ -2,15 +2,17 @@ import React from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { GroupedRow, GroupedSection } from '@/ui/components/GroupedSection';
-import { PlatformIcon } from '@/ui/components/PlatformIcon';
+import { AccountAvatar } from '@/ui/components/AccountAvatar';
+import { GroupedSection } from '@/ui/components/GroupedSection';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
-import { DemoBadge, DestinationStatusChip, TagBadge } from '@/ui/components/StatusChip';
+import { DemoBadge, DestinationStatusChip } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { canCancelDestination, canRetryDestination, useHistory } from '@/ui/hooks/useHistory';
-import { colors, getYouTubeCategoryLabel, palette, spacing } from '@/ui/theme';
-import { formatBytes, formatHandle, formatTimestamp, platformLabel } from '@/ui/utils/format';
+import { colors, palette, spacing } from '@/ui/theme';
+import { formatTimestamp } from '@/ui/utils/format';
+
+const PRIVACY_LABELS = { private: 'Private', unlisted: 'Unlisted', public: 'Public' } as const;
 
 function openUrl(url: string) {
   void WebBrowser.openBrowserAsync(url);
@@ -33,7 +35,7 @@ export function DestinationDetailScreen() {
   } = useHistory(100);
 
   if (loading) {
-    return <LoadingView label="Loading destination details..." />;
+    return <LoadingView />;
   }
 
   if (error) {
@@ -46,15 +48,14 @@ export function DestinationDetailScreen() {
   if (!destination || !entry) {
     return (
       <ErrorView
-        title="Destination not found"
-        message="This upload record could not be located."
+        title="Upload not found"
+        message="It may have been deleted."
         retryLabel="Close"
         onRetry={() => router.back()}
       />
     );
   }
 
-  const handle = formatHandle(destination.snapshot.handle);
   const busy = busyDestinationId === destination.id;
   const canRetry = canRetryDestination(destination.status);
   const canCancel = canCancelDestination(destination.status);
@@ -70,29 +71,25 @@ export function DestinationDetailScreen() {
         : 'https://www.instagram.com/');
 
   const confirmRepost = () => {
-    Alert.alert(
-      `Post again to ${destination.snapshot.displayName}?`,
-      'This will queue a separate repost upload for this video on this account.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Post again',
-          onPress: () => {
-            void repost(destination.id);
-          },
+    Alert.alert(`Post again to ${destination.snapshot.displayName}?`, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Post again',
+        onPress: () => {
+          void repost(destination.id);
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const confirmVerify = () => {
     Alert.alert(
       'Mark as published?',
-      `Confirm only if you verified that this video is published on ${destination.snapshot.displayName}.`,
+      `Only if you can see it on ${destination.platform === 'youtube' ? 'YouTube' : 'Instagram'}.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: "Yes, it's published",
+          text: "It's posted",
           onPress: () => {
             void markVerified(destination.id);
           },
@@ -111,135 +108,60 @@ export function DestinationDetailScreen() {
         paddingBottom: spacing.xxl,
       }}
     >
-      <GroupedSection title="Destination account">
-        <View style={{ padding: spacing.base, gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <PlatformIcon platform={destination.platform} size={24} />
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-                <ThemedText variant="title3">{destination.snapshot.displayName}</ThemedText>
-                {destination.snapshot.mode === 'demo' ? <DemoBadge /> : null}
-                {destination.isRepost ? <TagBadge label="Repost" tone="neutral" /> : null}
-              </View>
-              <ThemedText variant="subhead">
-                {platformLabel(destination.platform)}
-                {handle ? ` · ${handle}` : ''}
-              </ThemedText>
-            </View>
+      <GroupedSection>
+        <View
+          style={{
+            padding: spacing.base,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+          }}
+        >
+          <AccountAvatar
+            avatarUrl={null}
+            displayName={destination.snapshot.displayName}
+            platform={destination.platform}
+            size={40}
+          />
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <ThemedText variant="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {destination.snapshot.displayName}
+            </ThemedText>
+            {destination.snapshot.mode === 'demo' ? <DemoBadge /> : null}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <DestinationStatusChip status={destination.status} liveProgress={liveProgress[destination.id]} />
-          </View>
+          <DestinationStatusChip status={destination.status} liveProgress={liveProgress[destination.id]} />
         </View>
-        <GroupedRow
-          title="Verified remote ID"
-          trailing={
-            <ThemedText variant="footnote" selectable>
-              {destination.snapshot.remoteId}
-            </ThemedText>
-          }
-        />
-      </GroupedSection>
-
-      <GroupedSection title="Timeline & progress">
-        <GroupedRow
-          title="Created"
-          trailing={
-            <ThemedText variant="footnote" tabularNums>
-              {formatTimestamp(destination.createdAt)}
-            </ThemedText>
-          }
-        />
-        <GroupedRow
-          title="Last updated"
-          trailing={
-            <ThemedText variant="footnote" tabularNums>
-              {formatTimestamp(destination.updatedAt)}
-            </ThemedText>
-          }
-        />
-        <GroupedRow
-          title="Completed"
-          trailing={
-            <ThemedText variant="footnote" tabularNums>
-              {formatTimestamp(destination.completedAt)}
-            </ThemedText>
-          }
-        />
-        <GroupedRow
-          title="Attempts"
-          trailing={
-            <ThemedText variant="footnote" tabularNums>
-              {destination.attemptCount}
-            </ThemedText>
-          }
-        />
-        {destination.progress.bytesUploaded !== undefined ? (
-          <GroupedRow
-            title="Bytes uploaded"
-            trailing={
-              <ThemedText variant="footnote" tabularNums>
-                {formatBytes(destination.progress.bytesUploaded)}
+        <View style={{ paddingHorizontal: spacing.base, paddingBottom: spacing.base, gap: spacing.xs }}>
+          {destination.metadata.platform === 'youtube' ? (
+            <>
+              <ThemedText variant="body" selectable>
+                {destination.metadata.title}
               </ThemedText>
-            }
-          />
-        ) : null}
-        {destination.progress.remoteMediaId ? (
-          <GroupedRow
-            title="Remote media ID"
-            trailing={
-              <ThemedText variant="footnote" selectable>
-                {destination.progress.remoteMediaId}
+              <ThemedText variant="footnote">
+                {PRIVACY_LABELS[destination.metadata.privacy]} · {formatTimestamp(destination.createdAt)}
               </ThemedText>
-            }
-          />
-        ) : null}
-      </GroupedSection>
-
-      <GroupedSection title="Approved metadata">
-        {destination.metadata.platform === 'youtube' ? (
-          <>
-            <GroupedRow title="Title" subtitle={destination.metadata.title} />
-            <GroupedRow title="Description" subtitle={destination.metadata.description || '(empty)'} />
-            <GroupedRow title="Visibility" subtitle={destination.metadata.privacy} />
-            <GroupedRow title="Made for Kids" subtitle={destination.metadata.madeForKids ? 'Yes' : 'No'} />
-            <GroupedRow
-              title="Category"
-              subtitle={getYouTubeCategoryLabel(destination.metadata.categoryId)}
-            />
-            {destination.metadata.tags.length > 0 ? (
-              <GroupedRow title="Tags" subtitle={destination.metadata.tags.join(', ')} />
-            ) : null}
-          </>
-        ) : (
-          <>
-            <GroupedRow title="Caption" subtitle={destination.metadata.caption || '(empty)'} />
-            <GroupedRow title="Share to Feed" subtitle={destination.metadata.shareToFeed ? 'Yes' : 'No'} />
-          </>
-        )}
+            </>
+          ) : (
+            <>
+              <ThemedText variant="body" selectable numberOfLines={4}>
+                {destination.metadata.caption}
+              </ThemedText>
+              <ThemedText variant="footnote">{formatTimestamp(destination.createdAt)}</ThemedText>
+            </>
+          )}
+        </View>
       </GroupedSection>
 
       {destination.progress.remoteNotice ? (
-        <GroupedSection title="Heads up">
-          <View style={{ padding: spacing.base }}>
-            <ThemedText variant="subhead" color={palette.orange} selectable style={{ fontWeight: '600' }}>
-              {destination.progress.remoteNotice}
-            </ThemedText>
-          </View>
-        </GroupedSection>
+        <ThemedText variant="subhead" color={palette.orange} selectable>
+          {destination.progress.remoteNotice}
+        </ThemedText>
       ) : null}
 
       {destination.lastError ? (
-        <GroupedSection title="Last error">
-          <View style={{ padding: spacing.base, gap: spacing.xs }}>
-            <ThemedText variant="headline" color={colors.destructive} selectable>
-              {destination.lastError.message}
-            </ThemedText>
-            <ThemedText variant="footnote" selectable>
-              Code: {destination.lastError.code} · Kind: {destination.lastError.kind}
-            </ThemedText>
-          </View>
-        </GroupedSection>
+        <ThemedText variant="subhead" color={colors.destructive} selectable>
+          {destination.lastError.message}
+        </ThemedText>
       ) : null}
 
       {actionError ? (
@@ -251,7 +173,7 @@ export function DestinationDetailScreen() {
       <View style={{ gap: spacing.sm }}>
         {isPublished && destination.progress.permalink ? (
           <PrimaryButton
-            title="Open link"
+            title="Open"
             onPress={() => {
               if (destination.progress.permalink) {
                 openUrl(destination.progress.permalink);
@@ -262,17 +184,8 @@ export function DestinationDetailScreen() {
 
         {isNeedsVerification ? (
           <>
-            <PrimaryButton
-              title="Open platform"
-              variant="secondary"
-              onPress={() => openUrl(platformCheckUrl)}
-            />
-            <PrimaryButton
-              title="I checked, it's published"
-              loading={busy}
-              disabled={busy}
-              onPress={confirmVerify}
-            />
+            <PrimaryButton title="Check" variant="secondary" onPress={() => openUrl(platformCheckUrl)} />
+            <PrimaryButton title="It's Posted" loading={busy} disabled={busy} onPress={confirmVerify} />
           </>
         ) : null}
 
@@ -287,16 +200,16 @@ export function DestinationDetailScreen() {
 
         {canCancel ? (
           <PrimaryButton
-            title="Cancel upload"
+            title="Stop Upload"
             variant="destructive"
             disabled={busy}
             onPress={() => void cancel(destination.id)}
           />
         ) : null}
 
-        <PrimaryButton title="Post again" variant="secondary" disabled={busy} onPress={confirmRepost} />
-
-        <PrimaryButton title="Close" variant="plain" onPress={() => router.back()} />
+        {isPublished || destination.status === 'cancelled' ? (
+          <PrimaryButton title="Post Again" variant="secondary" disabled={busy} onPress={confirmRepost} />
+        ) : null}
       </View>
     </ScrollView>
   );

@@ -11,7 +11,6 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/ui/components/StateView';
 import { DemoBadge, DestinationStatusChip } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
-import { StaticVideoThumbnail } from '@/ui/components/VideoPreviewCard';
 import { canCancelDestination, canRetryDestination, useHistory } from '@/ui/hooks/useHistory';
 import { colors, palette, spacing } from '@/ui/theme';
 import { formatTimestamp } from '@/ui/utils/format';
@@ -37,7 +36,6 @@ function DestinationHistoryRow({
   onRetry,
   onCancel,
   onVerify,
-  onRepost,
 }: {
   destination: PublishDestination;
   liveProgress?: number;
@@ -45,19 +43,11 @@ function DestinationHistoryRow({
   onRetry: () => void;
   onCancel: () => void;
   onVerify: () => void;
-  onRepost: () => void;
 }) {
   const canRetry = canRetryDestination(destination.status);
   const canCancel = canCancelDestination(destination.status);
   const isNeedsVerification = destination.status === 'needs_verification';
   const isPublished = destination.status === 'published';
-
-  const confirmRepost = () => {
-    Alert.alert(`Post again to ${destination.snapshot.displayName}?`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Post again', onPress: onRepost },
-    ]);
-  };
 
   const confirmVerify = () => {
     Alert.alert(
@@ -158,16 +148,6 @@ function DestinationHistoryRow({
             }}
           />
         ) : null}
-
-        {isPublished || destination.status === 'cancelled' ? (
-          <PrimaryButton
-            title="Post Again"
-            variant="plain"
-            size="sm"
-            disabled={busy}
-            onPress={confirmRepost}
-          />
-        ) : null}
       </View>
     </View>
   );
@@ -187,7 +167,6 @@ export function HistoryScreen() {
     retry,
     cancel,
     markVerified,
-    repost,
   } = useHistory();
 
   if (loading) {
@@ -199,7 +178,7 @@ export function HistoryScreen() {
   }
 
   const renderJob = ({ item }: { item: JobWithDestinations }) => {
-    const { job, video, destinations } = item;
+    const { job, destinations } = item;
     return (
       <GroupedSection>
         <View
@@ -210,7 +189,6 @@ export function HistoryScreen() {
             gap: spacing.md,
           }}
         >
-          <StaticVideoThumbnail uri={video?.localUri ?? null} width={54} height={96} />
           <View style={{ flex: 1, gap: spacing.xs }}>
             {job.caption.trim() ? (
               <ThemedText variant="headline" numberOfLines={2}>
@@ -232,7 +210,6 @@ export function HistoryScreen() {
             onRetry={() => void retry(dest.id)}
             onCancel={() => void cancel(dest.id)}
             onVerify={() => void markVerified(dest.id)}
-            onRepost={() => void repost(dest.id)}
           />
         ))}
       </GroupedSection>

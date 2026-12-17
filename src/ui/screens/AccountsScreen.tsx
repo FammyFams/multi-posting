@@ -1,8 +1,9 @@
 import React from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ConnectedAccount } from '@/core/types';
 import { AccountAvatar } from '@/ui/components/AccountAvatar';
+import { AppIcon } from '@/ui/components/AppIcon';
 import { GroupedRow, GroupedSection } from '@/ui/components/GroupedSection';
 import { PlatformIcon } from '@/ui/components/PlatformIcon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
@@ -11,7 +12,7 @@ import { DemoBadge } from '@/ui/components/StatusChip';
 import { ThemedText } from '@/ui/components/ThemedText';
 import { YOUTUBE_DISCONNECT_WARNING } from '@/ui/compliance';
 import { useAccounts } from '@/ui/hooks/useAccounts';
-import { colors, spacing } from '@/ui/theme';
+import { colors, spacing, touchTarget } from '@/ui/theme';
 
 function AccountRow({
   account,
@@ -59,7 +60,22 @@ function AccountRow({
           onPress={onReauthorize}
         />
       ) : (
-        <PrimaryButton title="Remove" variant="plain" size="sm" disabled={busy} onPress={onDisconnect} />
+        <Pressable
+          onPress={onDisconnect}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${account.displayName}`}
+          hitSlop={8}
+          style={({ pressed }) => ({
+            width: touchTarget.minWidth,
+            height: touchTarget.minHeight,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.5 : 1,
+          })}
+        >
+          <AppIcon sf="ellipsis" md="more_horiz" size={18} color={colors.tertiaryLabel} />
+        </Pressable>
       )}
     </View>
   );

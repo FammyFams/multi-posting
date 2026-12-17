@@ -69,8 +69,8 @@ export const colors = {
 
   accent: dual(MEADOW.light.accent, MEADOW.dark.accent),
   link: dual(MEADOW.light.link, MEADOW.dark.link),
-  success: pickColor(Color.ios.systemGreen, Color.android.dynamic.tertiary, '#34C759'),
-  warning: pickColor(Color.ios.systemOrange, Color.android.dynamic.secondary, '#FF9500'),
+  success: pickColor(Color.ios.systemGreen, '#25734A', '#25734A'),
+  warning: pickColor(Color.ios.systemOrange, '#A45116', '#A45116'),
   destructive: pickColor(Color.ios.systemRed, Color.android.dynamic.error, '#FF3B30'),
   indigo: pickColor(Color.ios.systemIndigo, Color.android.dynamic.secondary, '#5856D6'),
   gray: pickColor(Color.ios.systemGray, Color.android.dynamic.outline, '#8E8E93'),

@@ -183,7 +183,7 @@ export function GroupedRow({
 
 export interface SwitchRowProps {
   title: string;
-  /** Optional leading icon, e.g. an IconTile. */
+  /** Optional leading icon. */
   icon?: ReactNode;
   subtitle?: string;
   value: boolean;

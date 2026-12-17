@@ -5,7 +5,6 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { GroupedRow, GroupedSection, PickerRow, SwitchRow } from '@/ui/components/GroupedSection';
-import { IconTile } from '@/ui/components/IconTile';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
 import { ThemedText } from '@/ui/components/ThemedText';
@@ -17,7 +16,7 @@ import {
   YOUTUBE_TERMS_URL,
 } from '@/ui/compliance';
 import { useSettings } from '@/ui/hooks/useSettings';
-import { colors, palette, radius, shadows, spacing } from '@/ui/theme';
+import { colors, radius, shadows, spacing } from '@/ui/theme';
 
 import appIcon from '../../../assets/images/icon.png';
 
@@ -98,7 +97,6 @@ export function SettingsScreen() {
       <GroupedSection>
         <PickerRow
           title="Default group"
-          icon={<IconTile sf="rectangle.stack.fill" md="workspaces" color={palette.purple} />}
           selectedValue={selectedDefaultGroup}
           options={groupOptions}
           onValueChange={(value) => {
@@ -110,28 +108,24 @@ export function SettingsScreen() {
         />
         <SwitchRow
           title="Remember last group"
-          icon={<IconTile sf="clock.arrow.circlepath" md="history" color={palette.blue} />}
           value={settings.rememberLastGroup}
           onValueChange={(value) => void updateSetting({ rememberLastGroup: value })}
           testID="settings-remember-last-group"
         />
         <SwitchRow
           title="Wi-Fi only"
-          icon={<IconTile sf="wifi" md="wifi" color={palette.blue} />}
           value={settings.wifiOnly}
           onValueChange={(value) => void updateSetting({ wifiOnly: value })}
           testID="settings-wifi-only"
         />
         <SwitchRow
           title="Retry if it fails"
-          icon={<IconTile sf="arrow.clockwise" md="refresh" color={palette.green} />}
           value={settings.autoRetry}
           onValueChange={(value) => void updateSetting({ autoRetry: value })}
           testID="settings-auto-retry"
         />
         <SwitchRow
           title="Delete copies after posting"
-          icon={<IconTile sf="trash.fill" md="delete" color={palette.gray} />}
           value={settings.deleteLocalCopiesAfterPublish}
           onValueChange={(value) => void updateSetting({ deleteLocalCopiesAfterPublish: value })}
           testID="settings-delete-local-copies"
@@ -143,7 +137,6 @@ export function SettingsScreen() {
           <GroupedRow
             key={template.id}
             title={template.name}
-            leading={<IconTile sf="text.quote" md="format_quote" color={palette.pink} />}
             chevron
             onPress={() =>
               router.push({ pathname: '/template-editor', params: { templateId: template.id } })
@@ -154,7 +147,6 @@ export function SettingsScreen() {
         <GroupedRow
           title="New Template"
           titleColor={colors.accent}
-          leading={<IconTile sf="plus" md="add" color={palette.pink} />}
           onPress={() => router.push('/template-editor')}
           testID="settings-new-template"
         />
@@ -163,31 +155,26 @@ export function SettingsScreen() {
       <GroupedSection>
         <GroupedRow
           title="Privacy Policy"
-          leading={<IconTile sf="hand.raised.fill" md="privacy_tip" color={palette.blue} />}
           chevron
           onPress={() => openExternalLink(PRIVACY_POLICY_URL)}
         />
         <GroupedRow
           title="YouTube Terms"
-          leading={<IconTile sf="play.rectangle.fill" md="smart_display" color={colors.youtube} />}
           chevron
           onPress={() => openExternalLink(YOUTUBE_TERMS_URL)}
         />
         <GroupedRow
           title="Google Privacy"
-          leading={<IconTile sf="lock.fill" md="lock" color={palette.green} />}
           chevron
           onPress={() => openExternalLink(GOOGLE_PRIVACY_POLICY_URL)}
         />
         <GroupedRow
           title="Google Access"
-          leading={<IconTile sf="key.fill" md="key" color={palette.orange} />}
           chevron
           onPress={() => openExternalLink(GOOGLE_SECURITY_PERMISSIONS_URL)}
         />
         <GroupedRow
           title="Meta Access"
-          leading={<IconTile sf="link" md="link" color={palette.purple} />}
           chevron
           onPress={() => openExternalLink(META_BUSINESS_INTEGRATIONS_URL)}
         />

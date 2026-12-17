@@ -1,15 +1,14 @@
 import React from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Image } from 'expo-image';
 import type { VideoCandidate } from '@/services/appServices.types';
 import { AppIcon } from '@/ui/components/AppIcon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ThemedText } from '@/ui/components/ThemedText';
-import { colors, radius, shadows, spacing } from '@/ui/theme';
+import { colors, radius, spacing } from '@/ui/theme';
 import { formatDuration } from '@/ui/utils/format';
 
-const HERO_WIDTH = 112;
+const HERO_WIDTH = 96;
 const HERO_HEIGHT = Math.round((HERO_WIDTH * 16) / 9);
 
 function LiveVideoThumbnail({ uri, durationMs }: { uri: string; durationMs: number }) {
@@ -24,11 +23,10 @@ function LiveVideoThumbnail({ uri, durationMs }: { uri: string; durationMs: numb
       style={{
         width: HERO_WIDTH,
         height: HERO_HEIGHT,
-        borderRadius: radius.xl,
+        borderRadius: radius.lg,
         borderCurve: 'continuous',
         overflow: 'hidden',
         backgroundColor: colors.tertiarySystemFill,
-        boxShadow: shadows.raised,
       }}
     >
       <VideoView
@@ -60,49 +58,6 @@ function LiveVideoThumbnail({ uri, durationMs }: { uri: string; durationMs: numb
   );
 }
 
-export function StaticVideoThumbnail({
-  uri,
-  width = 56,
-  height = 72,
-}: {
-  uri: string | null;
-  width?: number;
-  height?: number;
-}) {
-  if (!uri) {
-    return (
-      <View
-        style={{
-          width,
-          height,
-          borderRadius: radius.sm,
-          borderCurve: 'continuous',
-          backgroundColor: colors.tertiarySystemFill,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <AppIcon sf="video" md="videocam" size={20} color={colors.tertiaryLabel} />
-      </View>
-    );
-  }
-
-  return (
-    <Image
-      source={{ uri }}
-      contentFit="cover"
-      accessibilityLabel="Video thumbnail"
-      style={{
-        width,
-        height,
-        borderRadius: radius.sm,
-        borderCurve: 'continuous',
-        backgroundColor: colors.tertiarySystemFill,
-      }}
-    />
-  );
-}
-
 export interface VideoPreviewCardProps {
   video: VideoCandidate | null;
   loading: boolean;
@@ -111,8 +66,11 @@ export interface VideoPreviewCardProps {
   onManageLimitedAccess?: () => void;
   accessDenied?: boolean;
   onRequestAccess?: () => void;
+  /** Shown beside the video, like Instagram's post screen (the caption box). */
+  children?: React.ReactNode;
 }
 
+/** The video on the left (tap it to pick another), whatever the caller passes on the right. */
 export function VideoPreviewCard({
   video,
   loading,
@@ -121,46 +79,65 @@ export function VideoPreviewCard({
   onManageLimitedAccess,
   accessDenied = false,
   onRequestAccess,
+  children,
 }: VideoPreviewCardProps) {
-  const extraActions = (
-    <>
-      {accessDenied && onRequestAccess ? (
-        <PrimaryButton title="Allow Photos" onPress={onRequestAccess} variant="plain" size="sm" />
-      ) : null}
-      {accessLimited && onManageLimitedAccess ? (
-        <PrimaryButton title="Select More Photos" onPress={onManageLimitedAccess} variant="plain" size="sm" />
-      ) : null}
-    </>
-  );
-
-  if (!video) {
-    return (
-      <View style={{ padding: spacing.xl, alignItems: 'center', gap: spacing.md }}>
-        <AppIcon sf="film.stack" md="movie" size={32} color={colors.accent} />
-        <PrimaryButton
-          title={loading ? 'Loading…' : 'Choose Video'}
-          onPress={onChooseVideo}
-          style={{ alignSelf: 'stretch' }}
-          testID="choose-video-button"
-        />
-        {extraActions}
-      </View>
-    );
-  }
+  const showAccessActions = (accessDenied && onRequestAccess) || (accessLimited && onManageLimitedAccess);
 
   return (
-    <View style={{ padding: spacing.base, flexDirection: 'row', alignItems: 'center', gap: spacing.base }}>
-      <LiveVideoThumbnail uri={video.previewUri} durationMs={video.durationMs} />
-      <View style={{ flex: 1, gap: spacing.xs, alignItems: 'flex-start' }}>
-        <PrimaryButton
-          title="Change"
+    <View style={{ padding: spacing.md, gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
+        <Pressable
           onPress={onChooseVideo}
-          variant="secondary"
-          size="sm"
           testID="choose-video-button"
-        />
-        {extraActions}
+          accessibilityRole="button"
+          accessibilityLabel={video ? 'Change video' : 'Choose video'}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+        >
+          {video ? (
+            <LiveVideoThumbnail uri={video.previewUri} durationMs={video.durationMs} />
+          ) : (
+            <View
+              style={{
+                width: HERO_WIDTH,
+                height: HERO_HEIGHT,
+                borderRadius: radius.lg,
+                borderCurve: 'continuous',
+                backgroundColor: colors.tertiarySystemFill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: spacing.xs,
+              }}
+            >
+              {loading ? (
+                <ActivityIndicator color={colors.accent as string} />
+              ) : (
+                <>
+                  <AppIcon sf="plus" md="add" size={22} color={colors.accent} weight="semibold" />
+                  <ThemedText variant="footnote" color={colors.accent} style={{ fontWeight: '600' }}>
+                    Video
+                  </ThemedText>
+                </>
+              )}
+            </View>
+          )}
+        </Pressable>
+        <View style={{ flex: 1 }}>{children}</View>
       </View>
+      {showAccessActions ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          {accessDenied && onRequestAccess ? (
+            <PrimaryButton title="Allow Photos" onPress={onRequestAccess} variant="plain" size="sm" />
+          ) : null}
+          {accessLimited && onManageLimitedAccess ? (
+            <PrimaryButton
+              title="Select More Photos"
+              onPress={onManageLimitedAccess}
+              variant="plain"
+              size="sm"
+            />
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }

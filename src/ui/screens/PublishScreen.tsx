@@ -259,48 +259,36 @@ export function PublishScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: spacing.base, gap: spacing.lg, paddingBottom: spacing.xxl }}
       >
-        <GroupedSection>
-          <VideoPreviewCard
-            video={form.video}
-            loading={form.loading}
-            onChooseVideo={form.chooseVideo}
-            accessLimited={form.mediaAccess === 'limited'}
-            onManageLimitedAccess={form.presentLimitedPicker}
-            accessDenied={form.mediaAccess === 'none' || form.mediaAccess === 'undetermined'}
-            onRequestAccess={form.requestMediaAccess}
-          />
-        </GroupedSection>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          {form.groups.map((group) => (
-            <Chip
-              key={group.id}
-              label={group.name}
-              selected={form.selectedGroupIds.includes(group.id)}
-              tint={groupColor(group.id)}
-              onPress={() => form.toggleGroup(group.id)}
-              testID={`group-chip-${group.id}`}
-              accessibilityLabel={`${group.name}, ${group.memberAccountIds.length} accounts`}
-            />
-          ))}
-          <AddChip
-            label={form.groups.length === 0 ? 'New Group' : undefined}
-            accessibilityLabel="New group"
-            onPress={() => router.push('/group-editor')}
-          />
-        </View>
-
-        <DestinationList
-          availableAccounts={form.availableAccounts}
-          deselectedAccountIds={form.deselectedAccountIds}
-          blockedAccounts={form.blockedAccounts}
-          existingDestinations={form.existingDestinations}
-          onToggleAccount={form.toggleAccount}
-          onReauthorize={form.reauthorizeAccount}
-          reauthorizingAccountId={form.reauthorizingAccountId}
-        />
-
         <View style={{ gap: spacing.sm }}>
+          <GroupedSection>
+            <VideoPreviewCard
+              video={form.video}
+              loading={form.loading}
+              onChooseVideo={form.chooseVideo}
+              accessLimited={form.mediaAccess === 'limited'}
+              onManageLimitedAccess={form.presentLimitedPicker}
+              accessDenied={form.mediaAccess === 'none' || form.mediaAccess === 'undetermined'}
+              onRequestAccess={form.requestMediaAccess}
+            >
+              <TextInput
+                value={form.caption}
+                onChangeText={form.setCaption}
+                placeholder="Write a caption…"
+                placeholderTextColor={colors.placeholderText}
+                multiline
+                textAlignVertical="top"
+                accessibilityLabel="Caption"
+                testID="shared-caption-input"
+                style={[typography.body, { flex: 1, minHeight: 120, color: colors.label, paddingTop: 0 }]}
+              />
+              {form.hashtags.length > 0 ? (
+                <ThemedText variant="subhead" color={colors.accent} testID="caption-hashtags">
+                  {form.hashtags.map((tag) => `#${tag}`).join(' ')}
+                </ThemedText>
+              ) : null}
+            </VideoPreviewCard>
+          </GroupedSection>
+
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {form.templates.map((template) => (
               <Chip
@@ -324,32 +312,37 @@ export function PublishScreen() {
               testID="new-template-chip"
             />
           </View>
+        </View>
 
-          <GroupedSection>
-            <View style={{ padding: spacing.md, gap: spacing.xs }}>
-              <TextInput
-                value={form.caption}
-                onChangeText={form.setCaption}
-                placeholder="Caption"
-                placeholderTextColor={colors.placeholderText}
-                multiline
-                textAlignVertical="top"
-                accessibilityLabel="Caption"
-                testID="shared-caption-input"
-                style={[typography.body, { minHeight: 88, color: colors.label, padding: spacing.xs }]}
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {form.groups.map((group) => (
+              <Chip
+                key={group.id}
+                label={group.name}
+                selected={form.selectedGroupIds.includes(group.id)}
+                tint={groupColor(group.id)}
+                onPress={() => form.toggleGroup(group.id)}
+                testID={`group-chip-${group.id}`}
+                accessibilityLabel={`${group.name}, ${group.memberAccountIds.length} accounts`}
               />
-              {form.hashtags.length > 0 ? (
-                <ThemedText
-                  variant="subhead"
-                  color={colors.accent}
-                  style={{ paddingHorizontal: spacing.xs }}
-                  testID="caption-hashtags"
-                >
-                  {form.hashtags.map((tag) => `#${tag}`).join(' ')}
-                </ThemedText>
-              ) : null}
-            </View>
-          </GroupedSection>
+            ))}
+            <AddChip
+              label={form.groups.length === 0 ? 'New Group' : undefined}
+              accessibilityLabel="New group"
+              onPress={() => router.push('/group-editor')}
+            />
+          </View>
+
+          <DestinationList
+            availableAccounts={form.availableAccounts}
+            deselectedAccountIds={form.deselectedAccountIds}
+            blockedAccounts={form.blockedAccounts}
+            existingDestinations={form.existingDestinations}
+            onToggleAccount={form.toggleAccount}
+            onReauthorize={form.reauthorizeAccount}
+            reauthorizingAccountId={form.reauthorizingAccountId}
+          />
         </View>
 
         {readiness.hasYouTube || readiness.hasInstagram ? (

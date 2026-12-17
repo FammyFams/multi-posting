@@ -4,11 +4,10 @@ import { router } from 'expo-router';
 import type { ConnectedAccount } from '@/core/types';
 import { AccountAvatar } from '@/ui/components/AccountAvatar';
 import { GroupedRow, GroupedSection } from '@/ui/components/GroupedSection';
-import { IconTile } from '@/ui/components/IconTile';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { EmptyView, ErrorView, LoadingView } from '@/ui/components/StateView';
 import { useGroups } from '@/ui/hooks/useGroups';
-import { colors, groupColor, radius, spacing } from '@/ui/theme';
+import { colors, radius, spacing } from '@/ui/theme';
 
 function GroupAvatarStack({
   memberIds,
@@ -89,7 +88,6 @@ export function GroupsScreen() {
                   key={group.id}
                   title={group.name}
                   subtitle={subtitle}
-                  leading={<IconTile sf="person.2.fill" md="group" color={groupColor(group.id)} size={36} />}
                   trailing={
                     <GroupAvatarStack memberIds={group.memberAccountIds} accountsById={accountsById} />
                   }
