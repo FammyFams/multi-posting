@@ -2,16 +2,35 @@ import { DynamicColorIOS, Platform, StyleSheet, type ColorValue, type TextStyle 
 import { Color } from 'expo-router';
 
 /**
- * Brand accent ("Multi-Posting indigo"). A light/dark pair wrapped in DynamicColorIOS so it stays
- * static-safe (usable at module scope) and still flips with the system appearance on iOS.
- * Light #4F46E5 gives 6.3:1 against white; dark #6E66F5 keeps white button labels legible.
+ * "Meadow" palette (owner choice, 2026-12-17): white cards on a pale green-grey field, deep green
+ * accent, matching the sheep icon. Contrast (light / dark): label on screen 13.05 / 16.77, label on
+ * card 15.53 / 11.81, white on accent 7.17 / 5.4+. All pass WCAG AA.
  */
-const BRAND_LIGHT = '#4F46E5';
-const BRAND_DARK = '#6E66F5';
+export const MEADOW = {
+  light: {
+    screen: '#E4EBE1',
+    card: '#FCFDF9',
+    accent: '#286247',
+    link: '#286247',
+    label: '#19251D',
+    softTint: '#D5E7D8',
+  },
+  dark: {
+    screen: '#101813',
+    card: '#27362C',
+    accent: '#357658',
+    link: '#99DAB2',
+    label: '#F3F8EF',
+    softTint: '#304C39',
+  },
+} as const;
 
-function brandColor(): ColorValue {
-  if (process.env.EXPO_OS === 'ios') return DynamicColorIOS({ light: BRAND_LIGHT, dark: BRAND_DARK });
-  return process.env.EXPO_OS === 'android' ? Color.android.dynamic.primary : BRAND_LIGHT;
+/**
+ * A light/dark pair. On iOS it is wrapped in DynamicColorIOS, so it stays static-safe (usable at
+ * module scope) and still flips with the system appearance. Android (test-only here) stays light.
+ */
+function dual(light: string, dark: string): ColorValue {
+  return process.env.EXPO_OS === 'ios' ? DynamicColorIOS({ light, dark }) : light;
 }
 
 function pickColor(ios: ColorValue, android: ColorValue, fallback: string): ColorValue {
@@ -19,10 +38,10 @@ function pickColor(ios: ColorValue, android: ColorValue, fallback: string): Colo
 }
 
 export const colors = {
-  label: pickColor(Color.ios.label, Color.android.dynamic.onSurface, '#000000'),
-  secondaryLabel: pickColor(Color.ios.secondaryLabel, Color.android.dynamic.onSurfaceVariant, '#3C3C43'),
-  tertiaryLabel: pickColor(Color.ios.tertiaryLabel, Color.android.dynamic.outline, '#8E8E93'),
-  placeholderText: pickColor(Color.ios.placeholderText, Color.android.dynamic.outline, '#8E8E93'),
+  label: dual(MEADOW.light.label, MEADOW.dark.label),
+  secondaryLabel: pickColor(Color.ios.secondaryLabel, '#55645A', '#55645A'),
+  tertiaryLabel: pickColor(Color.ios.tertiaryLabel, '#7F8C83', '#7F8C83'),
+  placeholderText: pickColor(Color.ios.placeholderText, '#7F8C83', '#7F8C83'),
 
   systemBackground: pickColor(Color.ios.systemBackground, Color.android.dynamic.surface, '#FFFFFF'),
   secondarySystemBackground: pickColor(
@@ -35,39 +54,21 @@ export const colors = {
     Color.android.dynamic.surfaceContainer,
     '#FFFFFF',
   ),
-  systemGroupedBackground: pickColor(
-    Color.ios.systemGroupedBackground,
-    Color.android.dynamic.surfaceContainerLowest,
-    '#F2F2F7',
-  ),
-  secondarySystemGroupedBackground: pickColor(
-    Color.ios.secondarySystemGroupedBackground,
-    Color.android.dynamic.surfaceContainerLow,
-    '#FFFFFF',
-  ),
-  tertiarySystemGroupedBackground: pickColor(
-    Color.ios.tertiarySystemGroupedBackground,
-    Color.android.dynamic.surfaceContainerHigh,
-    '#F2F2F7',
-  ),
+  // Screen = the meadow field; cards = near-white "sheep".
+  systemGroupedBackground: dual(MEADOW.light.screen, MEADOW.dark.screen),
+  secondarySystemGroupedBackground: dual(MEADOW.light.card, MEADOW.dark.card),
+  tertiarySystemGroupedBackground: dual(MEADOW.light.screen, MEADOW.dark.screen),
 
-  separator: pickColor(Color.ios.separator, Color.android.dynamic.outlineVariant, '#C6C6C8'),
-  opaqueSeparator: pickColor(Color.ios.opaqueSeparator, Color.android.dynamic.outline, '#C6C6C8'),
+  separator: pickColor(Color.ios.separator, '#C9D3C6', '#C9D3C6'),
+  opaqueSeparator: pickColor(Color.ios.opaqueSeparator, '#B7C2B3', '#B7C2B3'),
 
-  systemFill: pickColor(Color.ios.systemFill, Color.android.dynamic.surfaceVariant, '#E5E5EA'),
-  secondarySystemFill: pickColor(
-    Color.ios.secondarySystemFill,
-    Color.android.dynamic.surfaceContainerHigh,
-    '#E9E9EB',
-  ),
-  tertiarySystemFill: pickColor(
-    Color.ios.tertiarySystemFill,
-    Color.android.dynamic.surfaceContainer,
-    '#F2F2F7',
-  ),
+  // Fills tinted toward the accent green so chips and inputs sit in the palette.
+  systemFill: dual('rgba(40, 98, 71, 0.18)', 'rgba(153, 218, 178, 0.22)'),
+  secondarySystemFill: dual('rgba(40, 98, 71, 0.14)', 'rgba(153, 218, 178, 0.18)'),
+  tertiarySystemFill: dual('rgba(40, 98, 71, 0.09)', 'rgba(153, 218, 178, 0.13)'),
 
-  accent: brandColor(),
-  link: brandColor(),
+  accent: dual(MEADOW.light.accent, MEADOW.dark.accent),
+  link: dual(MEADOW.light.link, MEADOW.dark.link),
   success: pickColor(Color.ios.systemGreen, Color.android.dynamic.tertiary, '#34C759'),
   warning: pickColor(Color.ios.systemOrange, Color.android.dynamic.secondary, '#FF9500'),
   destructive: pickColor(Color.ios.systemRed, Color.android.dynamic.error, '#FF3B30'),
@@ -111,23 +112,24 @@ export const palette = {
  * light and dark backgrounds.
  */
 export const softFill = {
-  accent: 'rgba(99, 91, 255, 0.14)',
+  accent: 'rgba(40, 98, 71, 0.14)',
   success: 'rgba(52, 199, 89, 0.16)',
   warning: 'rgba(255, 149, 0, 0.16)',
   destructive: 'rgba(255, 59, 48, 0.14)',
   neutral: 'rgba(142, 142, 147, 0.16)',
 } as const;
 
-const GROUP_COLORS = [
-  palette.pink,
-  palette.orange,
-  palette.green,
-  palette.teal,
-  palette.blue,
-  palette.purple,
-  palette.mint,
-  palette.yellow,
-] as const;
+// Earthy solids that keep white chip text at 5.4:1 or better (the iOS system orange was 2.2:1).
+const GROUP_COLORS: readonly ColorValue[] = [
+  '#B33062', // berry
+  '#A45116', // earthy orange
+  '#25734A', // moss
+  '#116E83', // teal
+  '#305CB2', // slate blue
+  '#8243A6', // purple
+  '#167368', // mint
+  '#886409', // ochre
+];
 
 /** Stable colour for a group, derived from its id so it never changes between launches. */
 export function groupColor(groupId: string): ColorValue {

@@ -6,7 +6,7 @@ import { createAppServices } from '@/services/appServices';
 import type { AppServices } from '@/services/appServices.types';
 import { AppServicesProvider } from '@/ui/AppServicesContext';
 import { ErrorView, LoadingView } from '@/ui/components/StateView';
-import { colors } from '@/ui/theme';
+import { MEADOW, colors } from '@/ui/theme';
 import { extractErrorMessage } from '@/ui/utils/format';
 
 export default function RootLayout() {
@@ -56,7 +56,20 @@ export default function RootLayout() {
     };
   }, [services]);
 
-  const navTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+  const isDark = colorScheme === 'dark';
+  const meadow = isDark ? MEADOW.dark : MEADOW.light;
+  const baseTheme = isDark ? DarkTheme : DefaultTheme;
+  // Headers and tab chrome sit on the same meadow field as the screens.
+  const navTheme = {
+    ...baseTheme,
+    colors: {
+      ...baseTheme.colors,
+      primary: meadow.accent,
+      background: meadow.screen,
+      card: meadow.screen,
+      text: meadow.label,
+    },
+  };
 
   if (bootError) {
     return (

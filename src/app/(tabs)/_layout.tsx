@@ -1,10 +1,17 @@
 import React from 'react';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { colors } from '@/ui/theme';
+import { MEADOW, colors } from '@/ui/theme';
+
+// iOS keeps the system glass tab bar; Android's Material bar takes the meadow colours.
+const isAndroid = process.env.EXPO_OS === 'android';
 
 export default function TabsLayout() {
   return (
-    <NativeTabs tintColor={colors.accent}>
+    <NativeTabs
+      tintColor={colors.accent}
+      backgroundColor={isAndroid ? MEADOW.light.card : undefined}
+      indicatorColor={isAndroid ? MEADOW.light.softTint : undefined}
+    >
       <NativeTabs.Trigger name="(publish)">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'square.and.arrow.up', selected: 'square.and.arrow.up.fill' }}
